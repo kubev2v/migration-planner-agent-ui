@@ -8,6 +8,7 @@ export const INVENTORY_DETAIL_CHART_IDS = [
   "vcenter-cluster-details",
   "esxi-host-hardware-details",
   "storage-datastore-details",
+  "networking-inventory-details",
 ] as const;
 
 const inventoryChartIdSet = new Set<string>(INVENTORY_DETAIL_CHART_IDS);

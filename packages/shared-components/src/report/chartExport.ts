@@ -21,6 +21,8 @@ export type ChartExportMeta = {
   id: string;
   title: string;
   filename?: string;
+  /** When set, PDF/HTML exports insert a section divider before this chart. */
+  pdfSection?: string;
 };
 
 export type ChartExportView = {
@@ -34,6 +36,7 @@ export type RegisteredChart = {
   title: string;
   filename: string;
   element: HTMLElement;
+  pdfSection?: string;
   exportViews?: ChartExportView[];
   activeExportViewId?: string;
   setExportView?: (viewId: string) => Promise<void>;
@@ -48,6 +51,7 @@ export type ChartCaptureSource = {
   id: string;
   title: string;
   filename: string;
+  pdfSection?: string;
   capture: () => Promise<HTMLCanvasElement>;
 };
 
@@ -147,6 +151,7 @@ export function toBulkChartCaptureSources(
     return views.map((view) => ({
       id: cyclesViews ? `${chart.id}--${view.id}` : chart.id,
       title: view.title,
+      pdfSection: chart.pdfSection,
       filename:
         view.filename ??
         (cyclesViews

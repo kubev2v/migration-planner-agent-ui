@@ -1,4 +1,4 @@
-/** Tab indices for report overview pages (Assessment / Inventory / VMs / …). */
+/** Tab indices for report overview pages (Assessment / Inventory / VMs / Applications / Appliances). */
 export const REPORT_TAB = {
   overview: 0,
   inventoryDetails: 1,
@@ -243,6 +243,8 @@ export function buildInventoryDetailsTabUrl(
 ): URLSearchParams {
   const params = new URLSearchParams(searchParams);
   params.delete("vmId");
+  params.delete("application");
+  params.delete("appliance");
   setTabParam(params, REPORT_TAB.inventoryDetails);
   return params;
 }
