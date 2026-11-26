@@ -1,5 +1,9 @@
 import { css } from "@emotion/css";
-import { ReportCollectionMetadata } from "@openshift-migration-advisor/shared-components";
+import {
+  InventoryDetailsView,
+  NetworkingInventoryDetails,
+  ReportCollectionMetadata,
+} from "@openshift-migration-advisor/shared-components";
 import {
   Alert,
   Breadcrumb,
@@ -61,6 +65,7 @@ import {
   inventoryFromGroupResponse,
 } from "../VirtualMachinesOverview/inventoryParsing";
 import {
+  buildInventoryDetailsTabUrl,
   buildOverviewTabUrl,
   buildVmsTabUrl,
   clearVmFilterParams,
@@ -103,6 +108,7 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
   const [vmsSortFields, setVmsSortFields] = useState<string[]>([]);
 
   const overviewTabRef = useRef<HTMLElement>(null);
+  const inventoryDetailsTabRef = useRef<HTMLElement>(null);
   const vmsTabRef = useRef<HTMLElement>(null);
 
   const initialVMFilters = useMemo(
@@ -161,6 +167,10 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
     () => buildScopedVmByExpression(initialVMFilters, clusterView.selectionId),
     [initialVMFilters, clusterView.selectionId],
   );
+  const inventoryScopeLabel =
+    clusterView.selectionId === "all"
+      ? "Entire environment"
+      : clusterView.selectionLabel;
 
   const { data: filterOptionsData } = useGetVMFilterOptionsQuery(undefined, {
     skip: activeTab !== REPORT_TAB.vms,
@@ -205,12 +215,14 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
     _event: React.MouseEvent<HTMLElement, MouseEvent>,
     tabIndex: string | number,
   ) => {
-    const newParams =
-      tabIndex === REPORT_TAB.vms
-        ? buildVmsTabUrl(searchParams)
-        : buildOverviewTabUrl(searchParams);
-    if (tabIndex === REPORT_TAB.vms) {
+    let newParams: URLSearchParams;
+    if (tabIndex === REPORT_TAB.inventoryDetails) {
+      newParams = buildInventoryDetailsTabUrl(searchParams);
+    } else if (tabIndex === REPORT_TAB.vms) {
+      newParams = buildVmsTabUrl(searchParams);
       setVmsPage(1);
+    } else {
+      newParams = buildOverviewTabUrl(searchParams);
     }
     setSearchParams(newParams, { replace: true });
   };
@@ -338,6 +350,12 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
               tabContentRef={overviewTabRef}
             />
             <Tab
+              eventKey={REPORT_TAB.inventoryDetails}
+              title={<TabTitleText>Inventory details</TabTitleText>}
+              tabContentId="group-tab-inventory-details"
+              tabContentRef={inventoryDetailsTabRef}
+            />
+            <Tab
               eventKey={REPORT_TAB.vms}
               title={<TabTitleText>Virtual machines</TabTitleText>}
               tabContentId="group-tab-vms"
@@ -380,6 +398,32 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
                   bullseyeStyle={{ minHeight: "240px" }}
                 />
               )}
+            </TabContentBody>
+          </TabContent>
+
+          <TabContent
+            eventKey={REPORT_TAB.inventoryDetails}
+            id="group-tab-inventory-details"
+            ref={inventoryDetailsTabRef}
+            hidden={activeTab !== REPORT_TAB.inventoryDetails}
+          >
+            <TabContentBody hasPadding>
+              <InventoryDetailsView>
+                {clusterView.viewInfra ? (
+                  <NetworkingInventoryDetails
+                    key={`group-inventory-networking-${clusterView.selectionId}`}
+                    networks={clusterView.viewInfra.networks}
+                    scopeLabel={inventoryScopeLabel}
+                  />
+                ) : (
+                  <AppEmptyState
+                    titleText="Network inventory is not available for this group yet"
+                    body="Network inventory will appear here once group assessment data includes infrastructure networks."
+                    icon={InboxIcon}
+                    bullseyeStyle={{ minHeight: "240px" }}
+                  />
+                )}
+              </InventoryDetailsView>
             </TabContentBody>
           </TabContent>
 
