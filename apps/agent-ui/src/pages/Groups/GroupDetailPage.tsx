@@ -101,6 +101,7 @@ const EMPTY_FILTER_OPTIONS: VMTableFilterOptions = {
   vsphereTags: [],
   groups: [],
   applications: [],
+  guestOs: [],
 };
 
 /** Extract a human-readable message from an RTK Query / SDK error. */

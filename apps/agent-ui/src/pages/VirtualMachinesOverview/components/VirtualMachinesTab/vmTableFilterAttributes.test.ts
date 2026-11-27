@@ -8,6 +8,9 @@ function createParams(
   return {
     searchValue: "",
     onSearchChange: vi.fn(),
+    selectedGuestOs: [],
+    onGuestOsChange: vi.fn(),
+    showGuestOsFilter: false,
     selectedConcernCategories: [],
     onConcernCategoriesChange: vi.fn(),
     selectedConcernLabels: [],
@@ -53,6 +56,7 @@ function createParams(
     availableVsphereTags: ["Environment:Production"],
     availableGroups: ["production"],
     availableApplications: ["SAP ERP"],
+    availableGuestOs: [],
     showGroupsFilter: true,
     ...overrides,
   };

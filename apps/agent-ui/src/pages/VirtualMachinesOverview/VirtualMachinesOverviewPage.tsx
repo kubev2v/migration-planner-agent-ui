@@ -90,6 +90,7 @@ const EMPTY_FILTER_OPTIONS: VMTableFilterOptions = {
   vsphereTags: [],
   groups: [],
   applications: [],
+  guestOs: [],
 };
 
 export const ReportContainer: React.FC = () => {

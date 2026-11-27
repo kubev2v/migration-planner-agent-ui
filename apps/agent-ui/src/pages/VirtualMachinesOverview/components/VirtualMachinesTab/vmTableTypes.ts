@@ -12,6 +12,7 @@ export interface VMTableFilterOptions {
   vsphereTags: string[];
   groups: string[];
   applications: string[];
+  guestOs: string[];
 }
 
 export interface VMTableProps {

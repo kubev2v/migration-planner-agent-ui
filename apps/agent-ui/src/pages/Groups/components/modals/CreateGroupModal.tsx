@@ -66,6 +66,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
     vsphereTags: [] as string[],
     groups: [] as string[],
     applications: [] as string[],
+    guestOs: [] as string[],
   });
   const requestIdRef = useRef(0);
 
