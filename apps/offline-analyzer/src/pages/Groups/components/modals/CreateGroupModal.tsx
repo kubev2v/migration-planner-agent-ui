@@ -66,6 +66,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
       concernCategories: [],
       vmLabels: [],
       vsphereTags: [],
+      guestOs: [],
     });
   const requestIdRef = useRef(0);
 

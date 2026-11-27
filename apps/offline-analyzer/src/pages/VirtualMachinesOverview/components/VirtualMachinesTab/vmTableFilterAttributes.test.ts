@@ -8,6 +8,9 @@ function createParams(
   return {
     searchValue: "",
     onSearchChange: vi.fn(),
+    selectedGuestOs: [],
+    onGuestOsChange: vi.fn(),
+    showGuestOsFilter: false,
     selectedConcernCategories: [],
     onConcernCategoriesChange: vi.fn(),
     selectedConcernLabels: [],
@@ -47,6 +50,7 @@ function createParams(
     availableClusters: ["cluster-a"],
     availableVmLabels: ["tier-1"],
     availableVsphereTags: ["Environment:Production"],
+    availableGuestOs: [],
     ...overrides,
   };
 }
