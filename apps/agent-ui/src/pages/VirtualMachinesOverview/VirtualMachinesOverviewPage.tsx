@@ -1,4 +1,7 @@
-import { ChartExportProvider } from "@openshift-migration-advisor/shared-components";
+import {
+  ChartExportProvider,
+  ReportCollectionMetadata,
+} from "@openshift-migration-advisor/shared-components";
 import {
   Alert,
   Content,
@@ -98,6 +101,7 @@ export const ReportContainer: React.FC = () => {
   const { data: collections } = useListCollectionsQuery();
   const hasCollectionData = (collections?.length ?? 0) > 0;
   const newestCollectionId = collections?.[0]?.id;
+  const latestCollectionCreatedAt = collections?.[0]?.createdAt;
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedClusterId = getClusterParam(searchParams);
   const selectedVcenterId = getVcenterParam(searchParams);
@@ -173,6 +177,15 @@ export const ReportContainer: React.FC = () => {
   const inventory = inventoryResult?.inventory ?? null;
   const vcenters = inventoryResult?.vcenters ?? [];
   const showVcenterSelect = vcenters.length > 1;
+
+  const reportTimestampSource = useMemo(
+    () => ({
+      collectionTime: inventory?.collection_time ?? undefined,
+      inventoryBuiltAt: inventory?.created_at ?? undefined,
+      collectionCreatedAt: latestCollectionCreatedAt ?? undefined,
+    }),
+    [inventory, latestCollectionCreatedAt],
+  );
 
   useEffect(() => {
     if (!showVcenterSelect || vcenters.length === 0) {
@@ -336,7 +349,14 @@ export const ReportContainer: React.FC = () => {
         <Stack hasGutter>
           <StackItem>
             <ReportPageHeader />
+          </StackItem>
+          <StackItem>
             <DiscoveryStatus />
+          </StackItem>
+          <StackItem>
+            <ReportCollectionMetadata
+              collectionCreatedAt={latestCollectionCreatedAt ?? undefined}
+            />
           </StackItem>
           <StackItem>
             <Header totalVMs={0} totalClusters={0} />
@@ -355,7 +375,14 @@ export const ReportContainer: React.FC = () => {
         <Stack hasGutter>
           <StackItem>
             <ReportPageHeader />
+          </StackItem>
+          <StackItem>
             <DiscoveryStatus />
+          </StackItem>
+          <StackItem>
+            <ReportCollectionMetadata
+              collectionCreatedAt={latestCollectionCreatedAt ?? undefined}
+            />
           </StackItem>
           <StackItem>
             <Header totalVMs={0} totalClusters={0} />
@@ -376,7 +403,14 @@ export const ReportContainer: React.FC = () => {
         <Stack hasGutter>
           <StackItem>
             <ReportPageHeader />
+          </StackItem>
+          <StackItem>
             <DiscoveryStatus />
+          </StackItem>
+          <StackItem>
+            <ReportCollectionMetadata
+              collectionCreatedAt={latestCollectionCreatedAt ?? undefined}
+            />
           </StackItem>
           <StackItem>
             <Header totalVMs={0} totalClusters={0} />
@@ -470,7 +504,7 @@ export const ReportContainer: React.FC = () => {
 
   return (
     <ChartExportProvider>
-      <PageSection hasBodyWrapper={false} isFilled>
+      <PageSection hasBodyWrapper={false}>
         <Stack hasGutter>
           <StackItem>
             <OverviewReportHeader
@@ -486,7 +520,14 @@ export const ReportContainer: React.FC = () => {
               documentTitle={`Virtual machines overview - ${clusterView.selectionLabel}`}
               enableHtml={clusterView.isAggregateView}
             />
+          </StackItem>
+
+          <StackItem>
             <DiscoveryStatus />
+          </StackItem>
+
+          <StackItem>
+            <ReportCollectionMetadata {...reportTimestampSource} />
           </StackItem>
 
           <StackItem>
@@ -597,146 +638,147 @@ export const ReportContainer: React.FC = () => {
               </Content>
             </StackItem>
           )}
-
-          {/* Tabs */}
-          <StackItem isFilled className={vmsTabsStackItemStyle}>
-            <Tabs activeKey={activeTab} onSelect={handleTabSelect}>
-              <Tab
-                eventKey={REPORT_TAB.overview}
-                title={<TabTitleText>Assessment report</TabTitleText>}
-                tabContentId="report-tab-overview"
-                tabContentRef={overviewTabRef}
-              />
-              <Tab
-                eventKey={REPORT_TAB.vms}
-                title={<TabTitleText>Virtual Machines</TabTitleText>}
-                tabContentId="report-tab-vms"
-                tabContentRef={vmsTabRef}
-              />
-              <Tab
-                eventKey={REPORT_TAB.applications}
-                title={<TabTitleText>Applications</TabTitleText>}
-                tabContentId="report-tab-applications"
-                tabContentRef={applicationsTabRef}
-              />
-              <Tab
-                eventKey={REPORT_TAB.appliances}
-                title={<TabTitleText>Appliances</TabTitleText>}
-                tabContentId="report-tab-appliances"
-                tabContentRef={appliancesTabRef}
-              />
-            </Tabs>
-
-            {/* TabsContent */}
-            <TabContent
-              eventKey={REPORT_TAB.overview}
-              id="report-tab-overview"
-              ref={overviewTabRef}
-              hidden={activeTab !== REPORT_TAB.overview}
-            >
-              <TabContentBody hasPadding>
-                {clusterView.viewInfra && clusterView.viewVms ? (
-                  <Dashboard
-                    key={`assessment-${clusterView.viewVms.total ?? 0}-${clusterView.selectionId}`}
-                    infra={clusterView.viewInfra}
-                    cpuCores={clusterView.cpuCores}
-                    ramGB={clusterView.ramGB}
-                    vms={clusterView.viewVms}
-                    clusters={clusterView.viewClusters}
-                    vcenterVersion={inventory?.vcenter_version}
-                    vcenterId={inventory?.vcenter_id}
-                    isAggregateView={clusterView.isAggregateView}
-                    clusterFound={clusterView.clusterFound}
-                    onConcernClick={handleConcernClick}
-                    onNavigateToVMFilters={handleNavigateToVMFilters}
-                  />
-                ) : (
-                  <AppEmptyState
-                    titleText={
-                      clusterView.isAggregateView
-                        ? "This assessment does not have report data yet"
-                        : "No data is available for the selected cluster"
-                    }
-                    body={
-                      clusterView.isAggregateView
-                        ? "Report data will appear here once inventory collection is complete."
-                        : "Select a different cluster or check that inventory data has been collected."
-                    }
-                    icon={InboxIcon}
-                    bullseyeStyle={{ minHeight: "240px" }}
-                  />
-                )}
-              </TabContentBody>
-            </TabContent>
-
-            <TabContent
-              eventKey={REPORT_TAB.vms}
-              id="report-tab-vms"
-              ref={vmsTabRef}
-              hidden={activeTab !== REPORT_TAB.vms}
-              className={vmsTabContentStyle}
-            >
-              <TabContentBody hasPadding className={vmsTabContentBodyStyle}>
-                <VirtualMachinesView
-                  key={`vms-${clusterView.selectionId}`}
-                  vms={vmsList}
-                  loading={vmsFetching}
-                  initialFilters={initialVMFilters}
-                  totalVMs={vmsTotalCount}
-                  currentPage={vmsPage}
-                  pageSize={vmsPageSize}
-                  onFiltersChange={handleFiltersChange}
-                  onPageChange={handlePageChange}
-                  onSortChange={handleSortChange}
-                  sortFields={vmsSortFields}
-                  availableFilterOptions={availableFilterOptions}
-                  agentApi={agentApi}
-                  scopedFilterExpression={clusterScopeExpression}
-                />
-              </TabContentBody>
-            </TabContent>
-
-            <TabContent
-              eventKey={REPORT_TAB.applications}
-              id="report-tab-applications"
-              ref={applicationsTabRef}
-              hidden={activeTab !== REPORT_TAB.applications}
-            >
-              <TabContentBody hasPadding>
-                <ApplicationsView
-                  applications={applicationsList}
-                  loading={applicationsFetching}
-                  error={applicationsError}
-                  agentApi={agentApi}
-                  selectedApplicationName={selectedApplicationName}
-                  onClearSelectedApplication={handleClearSelectedApplication}
-                  onNavigateToVm={handleNavigateToVm}
-                  onViewInVmList={handleViewApplicationInVmList}
-                />
-              </TabContentBody>
-            </TabContent>
-
-            <TabContent
-              eventKey={REPORT_TAB.appliances}
-              id="report-tab-appliances"
-              ref={appliancesTabRef}
-              hidden={activeTab !== REPORT_TAB.appliances}
-            >
-              <TabContentBody hasPadding>
-                <AppliancesView
-                  appliances={appliancesList}
-                  loading={appliancesFetching}
-                  error={appliancesError}
-                  agentApi={agentApi}
-                  selectedApplianceName={selectedApplianceName}
-                  onClearSelectedAppliance={handleClearSelectedAppliance}
-                  onNavigateToVm={handleNavigateToVm}
-                  onViewInVmList={handleViewApplianceInVmList}
-                />
-              </TabContentBody>
-            </TabContent>
-          </StackItem>
         </Stack>
+      </PageSection>
+
+      <PageSection hasBodyWrapper={false} isFilled>
+        <div className={vmsTabsStackItemStyle}>
+          <Tabs activeKey={activeTab} onSelect={handleTabSelect}>
+            <Tab
+              eventKey={REPORT_TAB.overview}
+              title={<TabTitleText>Assessment report</TabTitleText>}
+              tabContentId="report-tab-overview"
+              tabContentRef={overviewTabRef}
+            />
+            <Tab
+              eventKey={REPORT_TAB.vms}
+              title={<TabTitleText>Virtual Machines</TabTitleText>}
+              tabContentId="report-tab-vms"
+              tabContentRef={vmsTabRef}
+            />
+            <Tab
+              eventKey={REPORT_TAB.applications}
+              title={<TabTitleText>Applications</TabTitleText>}
+              tabContentId="report-tab-applications"
+              tabContentRef={applicationsTabRef}
+            />
+            <Tab
+              eventKey={REPORT_TAB.appliances}
+              title={<TabTitleText>Appliances</TabTitleText>}
+              tabContentId="report-tab-appliances"
+              tabContentRef={appliancesTabRef}
+            />
+          </Tabs>
+
+          {/* TabsContent */}
+          <TabContent
+            eventKey={REPORT_TAB.overview}
+            id="report-tab-overview"
+            ref={overviewTabRef}
+            hidden={activeTab !== REPORT_TAB.overview}
+          >
+            <TabContentBody hasPadding>
+              {clusterView.viewInfra && clusterView.viewVms ? (
+                <Dashboard
+                  key={`assessment-${clusterView.viewVms.total ?? 0}-${clusterView.selectionId}`}
+                  infra={clusterView.viewInfra}
+                  cpuCores={clusterView.cpuCores}
+                  ramGB={clusterView.ramGB}
+                  vms={clusterView.viewVms}
+                  clusters={clusterView.viewClusters}
+                  vcenterVersion={inventory?.vcenter_version}
+                  vcenterId={inventory?.vcenter_id}
+                  isAggregateView={clusterView.isAggregateView}
+                  clusterFound={clusterView.clusterFound}
+                  onConcernClick={handleConcernClick}
+                  onNavigateToVMFilters={handleNavigateToVMFilters}
+                />
+              ) : (
+                <AppEmptyState
+                  titleText={
+                    clusterView.isAggregateView
+                      ? "This assessment does not have report data yet"
+                      : "No data is available for the selected cluster"
+                  }
+                  body={
+                    clusterView.isAggregateView
+                      ? "Report data will appear here once inventory collection is complete."
+                      : "Select a different cluster or check that inventory data has been collected."
+                  }
+                  icon={InboxIcon}
+                  bullseyeStyle={{ minHeight: "240px" }}
+                />
+              )}
+            </TabContentBody>
+          </TabContent>
+
+          <TabContent
+            eventKey={REPORT_TAB.vms}
+            id="report-tab-vms"
+            ref={vmsTabRef}
+            hidden={activeTab !== REPORT_TAB.vms}
+            className={vmsTabContentStyle}
+          >
+            <TabContentBody hasPadding className={vmsTabContentBodyStyle}>
+              <VirtualMachinesView
+                key={`vms-${clusterView.selectionId}`}
+                vms={vmsList}
+                loading={vmsFetching}
+                initialFilters={initialVMFilters}
+                totalVMs={vmsTotalCount}
+                currentPage={vmsPage}
+                pageSize={vmsPageSize}
+                onFiltersChange={handleFiltersChange}
+                onPageChange={handlePageChange}
+                onSortChange={handleSortChange}
+                sortFields={vmsSortFields}
+                availableFilterOptions={availableFilterOptions}
+                agentApi={agentApi}
+                scopedFilterExpression={clusterScopeExpression}
+              />
+            </TabContentBody>
+          </TabContent>
+
+          <TabContent
+            eventKey={REPORT_TAB.applications}
+            id="report-tab-applications"
+            ref={applicationsTabRef}
+            hidden={activeTab !== REPORT_TAB.applications}
+          >
+            <TabContentBody hasPadding>
+              <ApplicationsView
+                applications={applicationsList}
+                loading={applicationsFetching}
+                error={applicationsError}
+                agentApi={agentApi}
+                selectedApplicationName={selectedApplicationName}
+                onClearSelectedApplication={handleClearSelectedApplication}
+                onNavigateToVm={handleNavigateToVm}
+                onViewInVmList={handleViewApplicationInVmList}
+              />
+            </TabContentBody>
+          </TabContent>
+
+          <TabContent
+            eventKey={REPORT_TAB.appliances}
+            id="report-tab-appliances"
+            ref={appliancesTabRef}
+            hidden={activeTab !== REPORT_TAB.appliances}
+          >
+            <TabContentBody hasPadding>
+              <AppliancesView
+                appliances={appliancesList}
+                loading={appliancesFetching}
+                error={appliancesError}
+                agentApi={agentApi}
+                selectedApplianceName={selectedApplianceName}
+                onClearSelectedAppliance={handleClearSelectedAppliance}
+                onNavigateToVm={handleNavigateToVm}
+                onViewInVmList={handleViewApplianceInVmList}
+              />
+            </TabContentBody>
+          </TabContent>
+        </div>
 
         <ExportCsvModal
           isOpen={isExportModalOpen}

@@ -1,4 +1,5 @@
 import { css } from "@emotion/css";
+import { ReportCollectionMetadata } from "@openshift-migration-advisor/shared-components";
 import {
   Alert,
   Breadcrumb,
@@ -25,6 +26,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { getAgentApiClient } from "../../api/agentApiClient";
 import { AppEmptyState } from "../../common/components";
+import { useListCollectionsQuery } from "../../store/api/collectionsEndpoints";
 import {
   useGetGroupQuery,
   useGetGroupVMsQuery,
@@ -112,6 +114,9 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
     hasActiveFilters(initialVMFilters),
   );
 
+  const { data: collections } = useListCollectionsQuery();
+  const latestCollectionCreatedAt = collections?.[0]?.createdAt;
+
   const {
     currentData: groupData,
     isLoading: groupLoading,
@@ -123,6 +128,16 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
   const inventory = useMemo(
     () => inventoryFromGroupResponse(groupData ?? {}),
     [groupData],
+  );
+
+  const groupReportTimestamps = useMemo(
+    () => ({
+      collectionTime: inventory?.collection_time ?? undefined,
+      inventoryBuiltAt: inventory?.created_at ?? undefined,
+      collectionCreatedAt: latestCollectionCreatedAt ?? undefined,
+      entityUpdatedAt: group?.updatedAt ?? undefined,
+    }),
+    [inventory, latestCollectionCreatedAt, group?.updatedAt],
   );
   const aggregateView = useMemo(
     () => getInventoryAggregateView(inventory),
@@ -269,6 +284,10 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
 
         <StackItem>
           <Content component="h1">{group.name}</Content>
+        </StackItem>
+
+        <StackItem>
+          <ReportCollectionMetadata {...groupReportTimestamps} />
         </StackItem>
 
         <StackItem>
