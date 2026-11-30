@@ -20,6 +20,7 @@ import { GroupsList } from "../../../Groups/components/GroupsList";
 import type { GroupListItem } from "../../../Groups/utils/vmGroupMembership";
 import {
   getMigrationExcluded,
+  getVmGuestOs,
   getVmTags,
   getVmVSphereAnnotation,
   getVmVSphereTags,
@@ -361,6 +362,11 @@ export const VMTableGrid: React.FC<VMTableGridProps> = ({
                       onVMClick,
                       cancelingInspectionVmIds,
                     )}
+                  </Td>
+                )}
+                {isColumnVisible("guestOs") && (
+                  <Td dataLabel="Guest OS" modifier="truncate">
+                    {getVmGuestOs(vm) || "—"}
                   </Td>
                 )}
                 {!hideToolbarActions && (

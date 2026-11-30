@@ -8,6 +8,7 @@ import {
   listVmMetadataFilterOptions,
   normalizeVmMetadata,
 } from "../../virtualMachineParsing";
+import { mergeGuestOsFilterOptions } from "./guestOsFilterOptions";
 import type { VMTableFilterOptions } from "./vmTableTypes";
 
 const EMPTY_VM_TABLE_FILTER_OPTIONS: VMTableFilterOptions = {
@@ -19,6 +20,7 @@ const EMPTY_VM_TABLE_FILTER_OPTIONS: VMTableFilterOptions = {
   vsphereTags: [],
   groups: [],
   applications: [],
+  guestOs: [],
 };
 
 /**
@@ -60,6 +62,10 @@ export function parseVmTableFilterOptionsFromJson(
     vsphereTags: listVmMetadataFilterOptions(metadata),
     groups,
     applications: response.applications || [],
+    guestOs: mergeGuestOsFilterOptions(
+      response.osConfigs ?? [],
+      response.osTools ?? [],
+    ),
   };
 }
 

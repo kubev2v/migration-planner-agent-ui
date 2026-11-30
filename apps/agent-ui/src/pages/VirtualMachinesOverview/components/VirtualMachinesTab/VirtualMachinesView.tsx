@@ -45,6 +45,7 @@ import {
 } from "./vmFilters";
 import { getDeepInspectionEnablement } from "./vmInspectionUtils";
 import { fetchAllMatchingVmIds, fetchVmsByIds } from "./vmSelection";
+import type { VMTableFilterOptions } from "./vmTableTypes";
 
 interface VirtualMachinesViewProps {
   vms: VirtualMachine[];
@@ -56,16 +57,7 @@ interface VirtualMachinesViewProps {
   onFiltersChange?: (filters: VMFilters) => void;
   onPageChange?: (page: number, pageSize: number) => void;
   onSortChange?: (sortFields: string[]) => void;
-  availableFilterOptions?: {
-    clusters: string[];
-    datacenters: string[];
-    concernLabels: string[];
-    concernCategories: string[];
-    vmLabels: string[];
-    vsphereTags: string[];
-    groups: string[];
-    applications: string[];
-  };
+  availableFilterOptions?: VMTableFilterOptions;
   agentApi?: DefaultApiInterface;
   /** When set, VMs are shown inside this group's detail page */
   groupContext?: { id: string; name: string };
