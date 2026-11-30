@@ -4,7 +4,9 @@ import {
   clusterSelectionExpression,
   filtersToByExpression,
   filtersToSearchParams,
+  scopeSelectionExpression,
   searchParamsToFilters,
+  vcenterSelectionExpression,
   withDefaultReportInclusion,
 } from "./vmFilters";
 
@@ -286,6 +288,36 @@ describe("cluster selection scope", () => {
     expect(buildScopedVmByExpression({ search: "web" }, "it's")).toBe(
       "(cluster_id = 'it\\'s') and (name like 'web' and (migration_excluded = true or migration_excluded = false))",
     );
+  });
+});
+
+describe("vCenter selection scope", () => {
+  it("does not add a vCenter clause for all vCenters", () => {
+    expect(vcenterSelectionExpression("all")).toBeUndefined();
+    expect(vcenterSelectionExpression(undefined)).toBeUndefined();
+    expect(scopeSelectionExpression("all", "all")).toBeUndefined();
+  });
+
+  it("limits the VM list to the selected vCenter id", () => {
+    expect(vcenterSelectionExpression("vc-123")).toBe("vcenter_id = 'vc-123'");
+    expect(buildScopedVmByExpression({}, "all", "vc-123")).toBe(
+      "(vcenter_id = 'vc-123') and ((migration_excluded = true or migration_excluded = false))",
+    );
+  });
+
+  it("combines vCenter and cluster scope with AND", () => {
+    expect(scopeSelectionExpression("vc-123", "cluster-1")).toBe(
+      "(vcenter_id = 'vc-123') and (cluster_id = 'cluster-1')",
+    );
+    expect(
+      buildScopedVmByExpression({ search: "web" }, "cluster-1", "vc-123"),
+    ).toBe(
+      "((vcenter_id = 'vc-123') and (cluster_id = 'cluster-1')) and (name like 'web' and (migration_excluded = true or migration_excluded = false))",
+    );
+  });
+
+  it("escapes single quotes in the vCenter id", () => {
+    expect(vcenterSelectionExpression("it's")).toBe("vcenter_id = 'it\\'s'");
   });
 });
 
