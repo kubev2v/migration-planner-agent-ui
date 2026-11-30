@@ -77,6 +77,7 @@ const EMPTY_FILTER_OPTIONS: VMTableFilterOptions = {
   concernCategories: [],
   vmLabels: [],
   vsphereTags: [],
+  guestOs: [],
 };
 
 const groupVmTableContainerStyle = css`

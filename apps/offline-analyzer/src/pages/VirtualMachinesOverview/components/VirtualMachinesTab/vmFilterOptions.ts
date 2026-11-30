@@ -4,6 +4,7 @@ import {
   listVmMetadataFilterOptions,
   normalizeVmMetadata,
 } from "../../virtualMachineParsing";
+import { mergeGuestOsFilterOptions } from "./guestOsFilterOptions";
 import type { VMTableFilterOptions } from "./vmTableTypes";
 
 /** Map filter-options JSON into table filter dropdown values (keeps vSphere metadata). */
@@ -23,6 +24,10 @@ export function parseVmTableFilterOptionsFromJson(
     concernCategories: response.concernCategories || [],
     vmLabels,
     vsphereTags: listVmMetadataFilterOptions(metadata),
+    guestOs: mergeGuestOsFilterOptions(
+      response.osConfigs ?? [],
+      response.osTools ?? [],
+    ),
   };
 }
 

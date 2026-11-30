@@ -10,6 +10,7 @@ export interface VMTableFilterOptions {
   concernCategories: string[];
   vmLabels: string[];
   vsphereTags: string[];
+  guestOs: string[];
 }
 
 export interface VMTableProps {

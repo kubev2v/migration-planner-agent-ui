@@ -95,6 +95,7 @@ export function useVMTableLogic({
     concernCategories: [],
     vmLabels: [],
     vsphereTags: [],
+    guestOs: [],
   },
   selectedVMs = new Set<string>(),
   onSelectionChange,
@@ -146,6 +147,9 @@ export function useVMTableLogic({
   const [searchValue, setSearchValue] = useState(initialFilters?.search || "");
   const [vsphereAnnotationSearch, setVsphereAnnotationSearch] = useState(
     initialFilters?.vsphereAnnotation ?? "",
+  );
+  const [selectedGuestOs, setSelectedGuestOs] = useState<string[]>(
+    initialFilters?.guestOs ?? EMPTY_STRING_ARRAY,
   );
 
   // Bulk actions menu
@@ -291,6 +295,7 @@ export function useVMTableLogic({
       const next = initialFilters?.vsphereAnnotation ?? "";
       return previous === next ? previous : next;
     });
+    syncStringArrayState(setSelectedGuestOs, initialFilters?.guestOs);
 
     if (selectedVMs.size > 0) {
       onSelectionChange?.(new Set());
@@ -340,6 +345,7 @@ export function useVMTableLogic({
   const availableConcernCategories = availableFilterOptions.concernCategories;
   const availableVmLabels = availableFilterOptions.vmLabels;
   const availableVsphereTags = availableFilterOptions.vsphereTags;
+  const availableGuestOs = availableFilterOptions.guestOs;
 
   const applyFilterChange = useCallback(
     (updater: () => void) => {
@@ -381,6 +387,7 @@ export function useVMTableLogic({
         noIssuesFilter ||
         searchValue ||
         vsphereAnnotationSearch ||
+        selectedGuestOs.length > 0 ||
         diskRangeFilter ||
         memoryRangeFilter ||
         cpuUsageRangeFilter ||
@@ -401,6 +408,7 @@ export function useVMTableLogic({
       noIssues: noIssuesFilter || undefined,
       search: searchValue || undefined,
       vsphereAnnotation: vsphereAnnotationSearch.trim() || undefined,
+      guestOs: selectedGuestOs.length > 0 ? selectedGuestOs : undefined,
       diskRange: diskRangeFilter || undefined,
       memoryRange: memoryRangeFilter || undefined,
       cpuUsageRange: cpuUsageRangeFilter || undefined,
@@ -449,6 +457,7 @@ export function useVMTableLogic({
     noIssuesFilter,
     searchValue,
     vsphereAnnotationSearch,
+    selectedGuestOs,
     diskRangeFilter,
     memoryRangeFilter,
     cpuUsageRangeFilter,
@@ -489,6 +498,12 @@ export function useVMTableLogic({
         onSearchChange: (value) => {
           applyFilterChange(() => setSearchValue(value));
         },
+        selectedGuestOs,
+        onGuestOsChange: (values) => {
+          applyFilterChange(() => setSelectedGuestOs(values));
+        },
+        showGuestOsFilter:
+          isColumnVisible("guestOs") || selectedGuestOs.length > 0,
         selectedConcernCategories,
         onConcernCategoriesChange: (values) => {
           applyFilterChange(() => {
@@ -575,6 +590,7 @@ export function useVMTableLogic({
         availableClusters,
         availableVmLabels,
         availableVsphereTags,
+        availableGuestOs,
       }),
     [
       applyFilterChange,
@@ -582,8 +598,10 @@ export function useVMTableLogic({
       availableConcernCategories,
       availableConcernLabels,
       availableDatacenters,
+      availableGuestOs,
       availableVmLabels,
       availableVsphereTags,
+      isColumnVisible,
       cpuUsageRangeFilter,
       diskRangeFilter,
       diskUsageRangeFilter,
@@ -602,6 +620,7 @@ export function useVMTableLogic({
       selectedStatuses,
       selectedVmLabels,
       selectedVsphereTags,
+      selectedGuestOs,
     ],
   );
 
@@ -620,6 +639,7 @@ export function useVMTableLogic({
     diskSize: "diskSize",
     memory: "memory",
     issues: "issues",
+    guestOs: "guestOs",
   };
 
   // Apply client-side sort for frontend-sortable columns; all other columns use backend sort.
@@ -654,6 +674,7 @@ export function useVMTableLogic({
       noIssues: noIssuesFilter || undefined,
       search: searchValue || undefined,
       vsphereAnnotation: vsphereAnnotationSearch.trim() || undefined,
+      guestOs: selectedGuestOs.length > 0 ? selectedGuestOs : undefined,
       diskRange: diskRangeFilter || undefined,
       memoryRange: memoryRangeFilter || undefined,
       cpuUsageRange: cpuUsageRangeFilter || undefined,
@@ -685,6 +706,7 @@ export function useVMTableLogic({
     noIssuesFilter,
     searchValue,
     vsphereAnnotationSearch,
+    selectedGuestOs,
     diskRangeFilter,
     memoryRangeFilter,
     cpuUsageRangeFilter,
@@ -752,6 +774,7 @@ export function useVMTableLogic({
       applyFilterSelection(EMPTY_VM_TABLE_FILTER_SELECTION);
       setSearchValue("");
       setVsphereAnnotationSearch("");
+      setSelectedGuestOs([]);
     });
   };
 

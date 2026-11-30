@@ -31,6 +31,7 @@ import {
   withDefaultReportInclusion,
 } from "./vmFilters";
 import { fetchAllMatchingVmIds } from "./vmSelection";
+import type { VMTableFilterOptions } from "./vmTableTypes";
 
 interface VirtualMachinesViewProps {
   vms: VirtualMachine[];
@@ -42,14 +43,7 @@ interface VirtualMachinesViewProps {
   onFiltersChange?: (filters: VMFilters) => void;
   onPageChange?: (page: number, pageSize: number) => void;
   onSortChange?: (sortFields: string[]) => void;
-  availableFilterOptions?: {
-    clusters: string[];
-    datacenters: string[];
-    concernLabels: string[];
-    concernCategories: string[];
-    vmLabels: string[];
-    vsphereTags: string[];
-  };
+  availableFilterOptions?: VMTableFilterOptions;
   agentApi?: DefaultApiInterface;
   /** When set, table actions are scoped to this group's report. */
   groupContext?: { id: string; name: string };
