@@ -10,9 +10,6 @@ export type ColumnKey =
   | "groups"
   | "vCenterState"
   | "id"
-  | "cpuUsage"
-  | "ramUsage"
-  | "diskUsage"
   | "datacenter"
   | "cluster"
   | "diskSize"
@@ -26,9 +23,6 @@ export const BACKEND_SORTABLE_COLUMNS = [
   "vCenterState",
   "cluster",
   "datacenter",
-  "cpuUsage",
-  "ramUsage",
-  "diskUsage",
   "diskSize",
   "memory",
   "issues",
@@ -54,9 +48,6 @@ export const Columns: Record<ColumnKey, string> = {
   vCenterState: "Status",
   migratable: "Migration Readiness",
   id: "ID",
-  cpuUsage: "CPU usage",
-  ramUsage: "RAM usage",
-  diskUsage: "Disk usage",
   datacenter: "Data center",
   cluster: "Cluster",
   diskSize: "Disk size",
@@ -118,21 +109,8 @@ export const isBackendSortableColumn = (
   key !== null &&
   (BACKEND_SORTABLE_COLUMNS as readonly ColumnKey[]).includes(key);
 
-export const utilizationPercentRanges = [
-  { label: "0-25%", min: 0, max: 25 },
-  { label: "26-50%", min: 26, max: 50 },
-  { label: "51-75%", min: 51, max: 75 },
-  { label: "76-100%", min: 76, max: 100 },
-];
-
 export const getColumnModifier = (key: ColumnKey) => {
-  if (
-    key === "issues" ||
-    key === "migratable" ||
-    key === "cpuUsage" ||
-    key === "ramUsage" ||
-    key === "diskUsage"
-  ) {
+  if (key === "issues" || key === "migratable") {
     return "fitContent";
   }
   if (

@@ -25,7 +25,6 @@ import {
   getVmVSphereAnnotation,
   getVmVSphereTags,
 } from "../../virtualMachineParsing";
-import { formatMetric } from "./VMUtilizationMetrics";
 import { renderVmStatus } from "./vmTableCellRenderers";
 import {
   formatDiskSize,
@@ -34,20 +33,6 @@ import {
   type VMTableVariantUI,
 } from "./vmTableShared";
 import type { VMTableLogic } from "./vmTableTypes";
-
-type VirtualMachineListUtilization = VirtualMachine & {
-  utilization_cpu_max?: number;
-  utilization_mem_max?: number;
-  utilization_disk?: number;
-};
-
-const getListVmUtilization = (
-  vm: VirtualMachine,
-  field: keyof Pick<
-    VirtualMachineListUtilization,
-    "utilization_cpu_max" | "utilization_mem_max" | "utilization_disk"
-  >,
-): number | undefined => (vm as VirtualMachineListUtilization)[field];
 
 export interface VMTableGridProps {
   logic: VMTableLogic;
@@ -253,26 +238,6 @@ export const VMTableGrid: React.FC<VMTableGridProps> = ({
                   </Td>
                 )}
                 {isColumnVisible("id") && <Td dataLabel="ID">{vm.id}</Td>}
-
-                {isColumnVisible("cpuUsage") && (
-                  <Td dataLabel="CPU usage" modifier="fitContent">
-                    {formatMetric(
-                      getListVmUtilization(vm, "utilization_cpu_max"),
-                    )}
-                  </Td>
-                )}
-                {isColumnVisible("ramUsage") && (
-                  <Td dataLabel="RAM usage" modifier="fitContent">
-                    {formatMetric(
-                      getListVmUtilization(vm, "utilization_mem_max"),
-                    )}
-                  </Td>
-                )}
-                {isColumnVisible("diskUsage") && (
-                  <Td dataLabel="Disk usage" modifier="fitContent">
-                    {formatMetric(getListVmUtilization(vm, "utilization_disk"))}
-                  </Td>
-                )}
                 {isColumnVisible("datacenter") && (
                   <Td dataLabel="Data center">{vm.datacenter || "—"}</Td>
                 )}
