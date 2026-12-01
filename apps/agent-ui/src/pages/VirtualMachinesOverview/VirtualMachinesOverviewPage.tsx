@@ -254,7 +254,9 @@ export const ReportContainer: React.FC = () => {
       page: vmsPage,
       pageSize: vmsPageSize,
     },
-    { skip: activeTab !== REPORT_TAB.vms },
+    {
+      skip: activeTab !== REPORT_TAB.vms && activeTab !== REPORT_TAB.appliances,
+    },
   );
   const vmsList = useMemo(
     () => normalizeVirtualMachines(vmsData?.virtualMachines),
@@ -770,6 +772,7 @@ export const ReportContainer: React.FC = () => {
                 appliances={appliancesList}
                 loading={appliancesFetching}
                 error={appliancesError}
+                totalVmCount={vmsTotalCount}
                 agentApi={agentApi}
                 selectedApplianceName={selectedApplianceName}
                 onClearSelectedAppliance={handleClearSelectedAppliance}
