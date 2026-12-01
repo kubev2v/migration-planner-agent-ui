@@ -347,15 +347,31 @@ export function clusterSelectionExpression(
 }
 
 /**
+ * Combined vCenter + cluster scope clause for the VM list and bulk "select all"
+ * actions. Each part is omitted when its selection is "all"/undefined, so viewing
+ * all vCenters and all clusters yields no clause.
+ */
+export function scopeSelectionExpression(
+  vcenterId: string | undefined,
+  clusterId: string | undefined,
+): string | undefined {
+  return combineFilterExpressions(
+    vcenterSelectionExpression(vcenterId),
+    clusterSelectionExpression(clusterId),
+  );
+}
+
+/**
  * VM list expression for the assessment report: table filters, limited to the
- * selected inventory cluster id when one cluster is selected.
+ * selected vCenter and inventory cluster id when a vCenter/cluster is selected.
  */
 export function buildScopedVmByExpression(
   filters: VMFilters,
   clusterId: string | undefined,
+  vcenterId?: string,
 ): string | undefined {
   return combineFilterExpressions(
-    clusterSelectionExpression(clusterId),
+    scopeSelectionExpression(vcenterId, clusterId),
     filtersToByExpression(withDefaultReportInclusion(filters)),
   );
 }

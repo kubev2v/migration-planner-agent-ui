@@ -48,9 +48,9 @@ import { useExportInventory } from "./components/Export/useExportInventory";
 import { VirtualMachinesView } from "./components/VirtualMachinesTab/VirtualMachinesView";
 import {
   buildScopedVmByExpression,
-  clusterSelectionExpression,
   filtersToSearchParams,
   hasActiveFilters,
+  scopeSelectionExpression,
   searchParamsToFilters,
   type VMFilters,
 } from "./components/VirtualMachinesTab/vmFilters";
@@ -202,10 +202,18 @@ export const ReportContainer: React.FC = () => {
   const availableFilterOptions = filterOptionsData ?? EMPTY_FILTER_OPTIONS;
 
   const byExpression = useMemo(
-    () => buildScopedVmByExpression(initialVMFilters, clusterScopeId),
-    [initialVMFilters, clusterScopeId],
+    () =>
+      buildScopedVmByExpression(
+        initialVMFilters,
+        clusterScopeId,
+        selectedVcenterId,
+      ),
+    [initialVMFilters, clusterScopeId, selectedVcenterId],
   );
-  const clusterScopeExpression = clusterSelectionExpression(clusterScopeId);
+  const clusterScopeExpression = scopeSelectionExpression(
+    selectedVcenterId,
+    clusterScopeId,
+  );
 
   const { data: vmsData, isFetching: vmsFetching } = useGetVMsQuery(
     {
