@@ -1,17 +1,14 @@
 import {
   Card,
   CardBody,
-  CardTitle,
   DescriptionList,
   DescriptionListDescription,
   DescriptionListGroup,
   DescriptionListTerm,
-  Flex,
-  FlexItem,
 } from "@patternfly/react-core";
 import type { FC } from "react";
-import { ChartHeaderActions } from "./ChartDownloadButton.js";
 import { ChartExportSurface } from "./ChartExportSurface.js";
+import { InventoryReportCardTitle } from "./InventoryReportCardTitle.js";
 import type { InfrastructureSummaryModel } from "./infrastructureSummaryModel.js";
 
 export interface InfrastructureSummaryProps {
@@ -29,15 +26,7 @@ export const InfrastructureSummary: FC<InfrastructureSummaryProps> = ({
 }) => (
   <ChartExportSurface id={INFRA_CHART_ID} title={INFRA_TITLE}>
     <Card isFullHeight>
-      <CardTitle>
-        <Flex
-          justifyContent={{ default: "justifyContentSpaceBetween" }}
-          alignItems={{ default: "alignItemsCenter" }}
-        >
-          <FlexItem>{INFRA_TITLE}</FlexItem>
-          <ChartHeaderActions chartId={INFRA_CHART_ID} title={INFRA_TITLE} />
-        </Flex>
-      </CardTitle>
+      <InventoryReportCardTitle title={INFRA_TITLE} chartId={INFRA_CHART_ID} />
       <CardBody>
         <DescriptionList isAutoFit displaySize="lg">
           <DescriptionListGroup>

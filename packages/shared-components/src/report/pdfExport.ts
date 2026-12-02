@@ -4,6 +4,13 @@ import {
   type PdfTextPage,
   releaseCanvas,
 } from "./chartExport.js";
+import {
+  buildInventoryPdfTocEntries,
+  INVENTORY_DETAILS_PDF_SECTION_TITLE,
+  isInventoryDetailChartId,
+  type PdfTocEntry,
+  sortChartsForPdfExport,
+} from "./inventoryExportSection.js";
 import { fitPdfImageSize, placePdfBlock, sliceCanvas } from "./pdfPage.js";
 
 const MARGIN_MM = 10;
@@ -16,6 +23,15 @@ export async function buildPdfFromCharts(
   documentTitle: string,
   extraPages: PdfTextPage[] = [],
 ): Promise<Blob> {
+  const sortedCharts = sortChartsForPdfExport(charts);
+  const tocEntries = [
+    ...buildInventoryPdfTocEntries(sortedCharts),
+    ...extraPages.map((page) => ({
+      kind: "item" as const,
+      title: page.title,
+    })),
+  ];
+
   const pdf = new jsPDF("p", "mm", "a4");
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
@@ -24,16 +40,17 @@ export async function buildPdfFromCharts(
   const pageTop = MARGIN_MM;
   const pageBottom = pageHeight - MARGIN_MM;
 
-  addCoverPage(
-    pdf,
-    documentTitle,
-    [...charts.map((chart) => chart.title), ...extraPages.map((p) => p.title)],
-    pageWidth,
-    pageHeight,
-  );
+  addCoverPage(pdf, documentTitle, tocEntries, pageWidth, pageHeight);
 
   let cursorY: number | null = null;
-  for (const chart of charts) {
+  let inventorySectionPageAdded = false;
+  for (const chart of sortedCharts) {
+    const baseChartId = chart.id.split("--")[0] ?? chart.id;
+    if (isInventoryDetailChartId(baseChartId) && !inventorySectionPageAdded) {
+      addSectionTitlePage(pdf, INVENTORY_DETAILS_PDF_SECTION_TITLE, pageWidth);
+      inventorySectionPageAdded = true;
+      cursorY = null;
+    }
     const canvas = await chart.capture();
     try {
       if (canvas.width < 1 || canvas.height < 1) {
@@ -76,10 +93,23 @@ export async function buildPdfFromCharts(
   return pdf.output("blob");
 }
 
+function addSectionTitlePage(
+  pdf: jsPDF,
+  sectionTitle: string,
+  pageWidth: number,
+): void {
+  pdf.addPage();
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(18);
+  pdf.text(sectionTitle, pageWidth / 2, 40, { align: "center" });
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(11);
+}
+
 function addCoverPage(
   pdf: jsPDF,
   documentTitle: string,
-  tocItems: string[],
+  tocEntries: PdfTocEntry[],
   pageWidth: number,
   pageHeight: number,
 ): void {
@@ -108,12 +138,17 @@ function addCoverPage(
   pdf.text("Table of contents", MARGIN_MM, titleY + 16);
   pdf.setFontSize(11);
   let tocY = titleY + 26;
-  for (const item of tocItems) {
+  for (const entry of tocEntries) {
     if (tocY > pageHeight - MARGIN_MM - 10) {
       pdf.addPage();
       tocY = MARGIN_MM;
     }
-    pdf.text(`- ${item}`, MARGIN_MM, tocY);
+    if (entry.kind === "section") {
+      pdf.text(`- ${entry.title}`, MARGIN_MM, tocY);
+    } else {
+      const prefix = entry.indent ? "  - " : "- ";
+      pdf.text(`${prefix}${entry.title}`, MARGIN_MM, tocY);
+    }
     tocY += 7;
   }
 }

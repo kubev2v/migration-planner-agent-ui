@@ -76,7 +76,8 @@ export {
   DashboardEmptyStateBase,
   type DashboardEmptyStateBaseProps,
 } from "./DashboardEmptyStateBase.js";
-export { dashboardStyles, tableFullWidthStyle } from "./dashboardStyles.js";
+export { DatastoreBackingDeviceDetails } from "./DatastoreBackingDeviceDetails.js";
+export { dashboardStyles } from "./dashboardStyles.js";
 export {
   EmptySearchResults,
   type EmptySearchResultsProps,
@@ -86,6 +87,16 @@ export {
   type ErrorTableProps,
   type MigrationIssueLike,
 } from "./ErrorTable.js";
+export {
+  EsxiHostHardwareDetails,
+  type EsxiHostHardwareDetailsProps,
+} from "./EsxiHostHardwareDetails.js";
+export {
+  buildEsxiHostHardwareRows,
+  type EsxiHostHardwareLike,
+  type EsxiHostHardwareRow,
+  formatHostMemoryGiB,
+} from "./esxiHostHardwareModel.js";
 export {
   FeatureStatusBadge,
   type FeatureStatusBadgeProps,
@@ -113,6 +124,7 @@ export {
   InfrastructureSummary,
   type InfrastructureSummaryProps,
 } from "./InfrastructureSummary.js";
+export { InventoryReportCardTitle } from "./InventoryReportCardTitle.js";
 export type {
   ClusterDetailRow,
   ClusterDetailsModel,
@@ -138,6 +150,18 @@ export {
   visibleNetworks,
   vsanStatus,
 } from "./infrastructureSummaryModel.js";
+export {
+  buildInventoryPdfTocEntries,
+  INVENTORY_DETAIL_CHART_IDS,
+  INVENTORY_DETAILS_PDF_SECTION_TITLE,
+  isInventoryDetailChartId,
+  type PdfTocEntry,
+  sortChartsForPdfExport,
+} from "./inventoryExportSection.js";
+export {
+  inventoryTableScroll,
+  tableFullWidthStyle,
+} from "./inventoryReportStyles.js";
 export {
   getRecommendationToolCards,
   getRecommendationToolTitle,
@@ -360,12 +384,30 @@ export {
   type StandardReportExportOptionsConfig,
   standardReportExportOptions,
 } from "./reportExportOptions.js";
+export { StorageCapacitySummaryBar } from "./StorageCapacitySummaryBar.js";
+export {
+  StorageDatastoreDetails,
+  type StorageDatastoreDetailsProps,
+} from "./StorageDatastoreDetails.js";
 export {
   type StorageDiskTierData,
   StorageOverview,
   type StorageOverviewProps,
 } from "./StorageOverview.js";
 export { SupportTierBadge } from "./SupportTierBadge.js";
+export {
+  buildStorageCapacitySummary,
+  buildStorageDatastoreRows,
+  type DatastoreInventoryLike,
+  filterStorageDatastoreRows,
+  formatCapacityGiB,
+  formatDatastoreDisplayName,
+  getDatastoreFilterOptions,
+  STORAGE_DATASTORE_FILTER_ALL,
+  type StorageCapacitySummary,
+  type StorageDatastoreFilters,
+  type StorageDatastoreRow,
+} from "./storageDatastoreModel.js";
 export {
   ALL_TIERS_FILTER,
   type OsBarChartViewModel,
