@@ -230,18 +230,6 @@ export function useVMTableLogic({
     min: number;
     max?: number;
   } | null>(initialFilters?.memoryRange || null);
-  const [cpuUsageRangeFilter, setCpuUsageRangeFilter] = useState<{
-    min: number;
-    max?: number;
-  } | null>(initialFilters?.cpuUsageRange || null);
-  const [ramUsageRangeFilter, setRamUsageRangeFilter] = useState<{
-    min: number;
-    max?: number;
-  } | null>(initialFilters?.ramUsageRange || null);
-  const [diskUsageRangeFilter, setDiskUsageRangeFilter] = useState<{
-    min: number;
-    max?: number;
-  } | null>(initialFilters?.diskUsageRange || null);
 
   // Sync local state with initialFilters when they change (e.g., from chart navigation)
   // biome-ignore lint/correctness/useExhaustiveDependencies: snapshot avoids reference-only changes and URL-driven resync loops
@@ -255,9 +243,6 @@ export function useVMTableLogic({
 
     syncRangeState(setDiskRangeFilter, initialFilters?.diskRange);
     syncRangeState(setMemoryRangeFilter, initialFilters?.memoryRange);
-    syncRangeState(setCpuUsageRangeFilter, initialFilters?.cpuUsageRange);
-    syncRangeState(setRamUsageRangeFilter, initialFilters?.ramUsageRange);
-    syncRangeState(setDiskUsageRangeFilter, initialFilters?.diskUsageRange);
     syncStringArrayState(setSelectedStatuses, initialFilters?.statuses);
     syncStringArrayState(setSelectedClusters, initialFilters?.clusters);
     syncStringArrayState(setSelectedDatacenters, initialFilters?.datacenters);
@@ -389,10 +374,7 @@ export function useVMTableLogic({
         vsphereAnnotationSearch ||
         selectedGuestOs.length > 0 ||
         diskRangeFilter ||
-        memoryRangeFilter ||
-        cpuUsageRangeFilter ||
-        ramUsageRangeFilter ||
-        diskUsageRangeFilter
+        memoryRangeFilter
       );
       if (!hasAnyFilter) {
         return;
@@ -411,9 +393,6 @@ export function useVMTableLogic({
       guestOs: selectedGuestOs.length > 0 ? selectedGuestOs : undefined,
       diskRange: diskRangeFilter || undefined,
       memoryRange: memoryRangeFilter || undefined,
-      cpuUsageRange: cpuUsageRangeFilter || undefined,
-      ramUsageRange: ramUsageRangeFilter || undefined,
-      diskUsageRange: diskUsageRangeFilter || undefined,
       migrationReadiness:
         selectedMigrationReadiness.length > 0
           ? selectedMigrationReadiness
@@ -460,9 +439,6 @@ export function useVMTableLogic({
     selectedGuestOs,
     diskRangeFilter,
     memoryRangeFilter,
-    cpuUsageRangeFilter,
-    ramUsageRangeFilter,
-    diskUsageRangeFilter,
     setSearchParams,
     onFiltersChange,
     searchParams,
@@ -484,9 +460,6 @@ export function useVMTableLogic({
       setNoIssuesFilter(selection.noIssuesFilter);
       setDiskRangeFilter(selection.diskRangeFilter);
       setMemoryRangeFilter(selection.memoryRangeFilter);
-      setCpuUsageRangeFilter(selection.cpuUsageRangeFilter);
-      setRamUsageRangeFilter(selection.ramUsageRangeFilter);
-      setDiskUsageRangeFilter(selection.diskUsageRangeFilter);
     },
     [],
   );
@@ -535,18 +508,6 @@ export function useVMTableLogic({
         memoryRangeFilter,
         onMemoryRangeChange: (value) => {
           applyFilterChange(() => setMemoryRangeFilter(value));
-        },
-        cpuUsageRangeFilter,
-        onCpuUsageRangeChange: (value) => {
-          applyFilterChange(() => setCpuUsageRangeFilter(value));
-        },
-        ramUsageRangeFilter,
-        onRamUsageRangeChange: (value) => {
-          applyFilterChange(() => setRamUsageRangeFilter(value));
-        },
-        diskUsageRangeFilter,
-        onDiskUsageRangeChange: (value) => {
-          applyFilterChange(() => setDiskUsageRangeFilter(value));
         },
         selectedStatuses,
         onStatusesChange: (values) => {
@@ -602,13 +563,10 @@ export function useVMTableLogic({
       availableVmLabels,
       availableVsphereTags,
       isColumnVisible,
-      cpuUsageRangeFilter,
       diskRangeFilter,
-      diskUsageRangeFilter,
       hasIssuesFilter,
       memoryRangeFilter,
       noIssuesFilter,
-      ramUsageRangeFilter,
       searchValue,
       vsphereAnnotationSearch,
       selectedClusters,
@@ -633,9 +591,6 @@ export function useVMTableLogic({
     vCenterState: "vCenterState",
     cluster: "cluster",
     datacenter: "datacenter",
-    cpuUsage: "cpuUsage",
-    ramUsage: "ramUsage",
-    diskUsage: "diskUsage",
     diskSize: "diskSize",
     memory: "memory",
     issues: "issues",
@@ -677,9 +632,6 @@ export function useVMTableLogic({
       guestOs: selectedGuestOs.length > 0 ? selectedGuestOs : undefined,
       diskRange: diskRangeFilter || undefined,
       memoryRange: memoryRangeFilter || undefined,
-      cpuUsageRange: cpuUsageRangeFilter || undefined,
-      ramUsageRange: ramUsageRangeFilter || undefined,
-      diskUsageRange: diskUsageRangeFilter || undefined,
       migrationReadiness:
         selectedMigrationReadiness.length > 0
           ? selectedMigrationReadiness
@@ -709,9 +661,6 @@ export function useVMTableLogic({
     selectedGuestOs,
     diskRangeFilter,
     memoryRangeFilter,
-    cpuUsageRangeFilter,
-    ramUsageRangeFilter,
-    diskUsageRangeFilter,
     selectedMigrationReadiness,
     selectedReportInclusion,
     selectedVmLabels,

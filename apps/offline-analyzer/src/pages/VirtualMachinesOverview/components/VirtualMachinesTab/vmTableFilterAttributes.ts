@@ -4,7 +4,6 @@ import {
   diskSizeRanges,
   memorySizeRanges,
   statusLabels,
-  utilizationPercentRanges,
 } from "./vmTableShared";
 
 type RangeDefinition = { label: string; min: number; max?: number };
@@ -72,12 +71,6 @@ export type BuildVmTableFilterAttributesParams = {
   onDiskRangeChange: (value: RangeFilter | null) => void;
   memoryRangeFilter: RangeFilter | null;
   onMemoryRangeChange: (value: RangeFilter | null) => void;
-  cpuUsageRangeFilter: RangeFilter | null;
-  onCpuUsageRangeChange: (value: RangeFilter | null) => void;
-  ramUsageRangeFilter: RangeFilter | null;
-  onRamUsageRangeChange: (value: RangeFilter | null) => void;
-  diskUsageRangeFilter: RangeFilter | null;
-  onDiskUsageRangeChange: (value: RangeFilter | null) => void;
   selectedStatuses: string[];
   onStatusesChange: (values: string[]) => void;
   selectedMigrationReadiness: string[];
@@ -139,12 +132,6 @@ export function buildVmTableFilterAttributes({
   onDiskRangeChange,
   memoryRangeFilter,
   onMemoryRangeChange,
-  cpuUsageRangeFilter,
-  onCpuUsageRangeChange,
-  ramUsageRangeFilter,
-  onRamUsageRangeChange,
-  diskUsageRangeFilter,
-  onDiskUsageRangeChange,
   selectedStatuses,
   onStatusesChange,
   selectedMigrationReadiness,
@@ -285,27 +272,6 @@ export function buildVmTableFilterAttributes({
       memorySizeRanges,
       memoryRangeFilter,
       onMemoryRangeChange,
-    ),
-    createSingleRangeAttribute(
-      "cpu-usage",
-      "CPU usage",
-      utilizationPercentRanges,
-      cpuUsageRangeFilter,
-      onCpuUsageRangeChange,
-    ),
-    createSingleRangeAttribute(
-      "ram-usage",
-      "RAM usage",
-      utilizationPercentRanges,
-      ramUsageRangeFilter,
-      onRamUsageRangeChange,
-    ),
-    createSingleRangeAttribute(
-      "disk-usage",
-      "Disk usage",
-      utilizationPercentRanges,
-      diskUsageRangeFilter,
-      onDiskUsageRangeChange,
     ),
     {
       id: "status",
