@@ -1,5 +1,10 @@
 import type { Group } from "@openshift-migration-advisor/offline-analyzer-sdk";
 import {
+  formatGroupLabelsCell,
+  formatReportTimestamp,
+  parseVmLabelsFromGroupFilter,
+} from "@openshift-migration-advisor/shared-components";
+import {
   Button,
   Content,
   ContentVariants,
@@ -8,6 +13,8 @@ import {
   DropdownList,
   EmptyStateActions,
   EmptyStateFooter,
+  Flex,
+  FlexItem,
   MenuToggle,
   type MenuToggleElement,
   Pagination,
@@ -18,10 +25,12 @@ import {
   ToolbarContent,
   ToolbarGroup,
   ToolbarItem,
+  Tooltip,
 } from "@patternfly/react-core";
 import {
   DesktopIcon,
   EllipsisVIcon,
+  InfoCircleIcon,
   SearchIcon,
 } from "@patternfly/react-icons";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
@@ -45,6 +54,22 @@ function formatCreatedDate(date?: Date): string {
     day: "numeric",
   });
 }
+
+function formatVmCount(count?: number): string {
+  if (count == null) {
+    return "—";
+  }
+  return count.toLocaleString();
+}
+
+function formatUpdatedDate(date?: Date): string {
+  if (!date) {
+    return "—";
+  }
+  return formatReportTimestamp(date);
+}
+
+const TABLE_COLUMN_COUNT = 6;
 
 interface GroupsTableProps {
   groups: Group[];
@@ -140,14 +165,30 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({
           <Thead>
             <Tr>
               <Th>Group name</Th>
+              <Th>Virtual machines</Th>
+              <Th>Labels</Th>
               <Th>Created on</Th>
+              <Th>
+                <Flex
+                  spaceItems={{ default: "spaceItemsXs" }}
+                  alignItems={{ default: "alignItemsCenter" }}
+                  display={{ default: "inlineFlex" }}
+                >
+                  <FlexItem>Last updated</FlexItem>
+                  <FlexItem>
+                    <Tooltip content="When the group name, filter, or membership was last changed.">
+                      <InfoCircleIcon aria-label="Last updated information" />
+                    </Tooltip>
+                  </FlexItem>
+                </Flex>
+              </Th>
               <Th screenReaderText="Actions" />
             </Tr>
           </Thead>
           <Tbody>
             {loading ? (
               <Tr>
-                <Td colSpan={3}>
+                <Td colSpan={TABLE_COLUMN_COUNT}>
                   <AppEmptyState
                     titleText="Loading groups"
                     icon={Spinner}
@@ -157,7 +198,7 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({
               </Tr>
             ) : showWelcomeEmpty ? (
               <Tr>
-                <Td colSpan={3}>
+                <Td colSpan={TABLE_COLUMN_COUNT}>
                   <AppEmptyState
                     headingLevel="h2"
                     titleText="No virtual machine groups yet"
@@ -176,7 +217,7 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({
               </Tr>
             ) : groups.length === 0 ? (
               <Tr>
-                <Td colSpan={3}>
+                <Td colSpan={TABLE_COLUMN_COUNT}>
                   <AppEmptyState
                     titleText="No groups match the current filters"
                     body="Try adjusting your filters or clear all filters."
@@ -192,8 +233,19 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({
                       {group.name}
                     </Link>
                   </Td>
+                  <Td dataLabel="Virtual machines">
+                    {formatVmCount(group.vmCount)}
+                  </Td>
+                  <Td dataLabel="Labels">
+                    {formatGroupLabelsCell(
+                      parseVmLabelsFromGroupFilter(group.filter),
+                    )}
+                  </Td>
                   <Td dataLabel="Created on">
                     {formatCreatedDate(group.createdAt)}
+                  </Td>
+                  <Td dataLabel="Last updated">
+                    {formatUpdatedDate(group.updatedAt)}
                   </Td>
                   <Td isActionCell>
                     <Dropdown

@@ -1,3 +1,4 @@
+import { ReportCollectionMetadata } from "@openshift-migration-advisor/shared-components";
 import {
   Alert,
   Breadcrumb,
@@ -36,6 +37,7 @@ import {
 } from "react-router-dom";
 import { getAgentApiClient } from "../../api/agentApiClient";
 import { AppEmptyState } from "../../common/components";
+import { useListCollectionsQuery } from "../../store/api/comparisonEndpoints";
 import {
   useDeleteGroupMutation,
   useGetGroupAppliancesQuery,
@@ -152,6 +154,9 @@ export const GroupDetailPage: React.FC = () => {
   // --- Group (header source) ------------------------------------------------
   // The GroupResponse carries `inventory`, `total` and `group`; the header VM
   // count derives from this single cache entry.
+  const { data: collections } = useListCollectionsQuery();
+  const latestCollectionCreatedAt = collections?.[0]?.createdAt;
+
   const {
     data: groupData,
     isLoading: loading,
@@ -163,6 +168,16 @@ export const GroupDetailPage: React.FC = () => {
   const inventory = useMemo(
     () => inventoryFromGroupResponse(groupData ?? {}),
     [groupData],
+  );
+
+  const groupReportTimestamps = useMemo(
+    () => ({
+      collectionTime: inventory?.collection_time ?? undefined,
+      inventoryBuiltAt: inventory?.created_at ?? undefined,
+      collectionCreatedAt: latestCollectionCreatedAt ?? undefined,
+      entityUpdatedAt: group?.updatedAt ?? undefined,
+    }),
+    [inventory, latestCollectionCreatedAt, group?.updatedAt],
   );
 
   // --- Group VMs (table source) --------------------------------------------
@@ -436,6 +451,10 @@ export const GroupDetailPage: React.FC = () => {
               </Dropdown>
             </FlexItem>
           </Flex>
+        </StackItem>
+
+        <StackItem>
+          <ReportCollectionMetadata {...groupReportTimestamps} />
         </StackItem>
 
         <StackItem>

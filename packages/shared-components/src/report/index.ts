@@ -91,6 +91,10 @@ export {
   type FeatureStatusBadgeProps,
 } from "./FeatureStatusBadge.js";
 export {
+  formatGroupLabelsCell,
+  parseVmLabelsFromGroupFilter,
+} from "./groupFilterLabels.js";
+export {
   HostPowerStates,
   type HostPowerStatesProps,
 } from "./HostPowerStates.js";
@@ -329,12 +333,26 @@ export {
   VM_POWER_COLORS,
 } from "./powerStates.js";
 export {
+  ReportCollectionMetadata,
+  type ReportCollectionMetadataProps,
+} from "./ReportCollectionMetadata.js";
+export {
   ExportReportButton,
   type ExportReportButtonProps,
   ReportExportMenu,
   type ReportExportMenuProps,
 } from "./ReportExportMenu.js";
 export { ReportTable, type ReportTableProps } from "./ReportTable.js";
+export {
+  formatReportCollectionLineTimestamp,
+  formatReportTimestamp,
+  REPORT_DATA_COLLECTED_HELP,
+  REPORT_DATA_COLLECTED_TOOLTIP,
+  REPORT_LAST_UPDATED_HELP,
+  REPORT_LAST_UPDATED_TOOLTIP,
+  type ReportTimestampSource,
+  resolveReportTimestamps,
+} from "./reportCollectionTimestamps.js";
 export {
   type ReportExportOption,
   type ReportExportSection,
