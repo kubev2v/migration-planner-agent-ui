@@ -1473,7 +1473,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:^26.6.9":
+"@types/node@npm:^26.6.10":
   version: 26.6.10
   resolution: "@types/node@npm:26.6.10"
   dependencies:
@@ -2666,7 +2666,7 @@ __metadata:
   resolution: "migration-planner-ui@workspace:."
   dependencies:
     "@biomejs/biome": "npm:~2.6.9"
-    "@types/node": "npm:^26.6.9"
+    "@types/node": "npm:^26.6.10"
     "@types/react": "npm:^18.3.32"
     "@types/react-dom": "npm:^18.3.7"
     "@vitejs/plugin-react": "npm:^6.3.0"
