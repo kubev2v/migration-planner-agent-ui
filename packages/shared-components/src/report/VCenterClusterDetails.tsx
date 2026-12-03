@@ -1,4 +1,3 @@
-import { css } from "@emotion/css";
 import {
   Card,
   CardBody,
@@ -8,8 +7,6 @@ import {
   DescriptionListDescription,
   DescriptionListGroup,
   DescriptionListTerm,
-  Flex,
-  FlexItem,
   Grid,
   GridItem,
   Label,
@@ -17,26 +14,25 @@ import {
 } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import type { FC } from "react";
-import { ChartHeaderActions } from "./ChartDownloadButton.js";
 import { ChartExportSurface } from "./ChartExportSurface.js";
 import { chartExportScrollProps } from "./chartExport.js";
 import { FeatureStatusBadge } from "./FeatureStatusBadge.js";
+import { InventoryReportCardTitle } from "./InventoryReportCardTitle.js";
 import type {
   ClusterDetailRow,
   ClusterDetailsModel,
   FeatureStatus,
 } from "./infrastructureSummaryModel.js";
+import {
+  inventoryTableScroll,
+  tableFullWidthStyle,
+} from "./inventoryReportStyles.js";
 
 export interface VCenterClusterDetailsProps {
   isAggregateView: boolean;
   rows: ClusterDetailRow[];
   details?: ClusterDetailsModel;
 }
-
-const clusterDetailsTableScrollStyle = css`
-  max-height: 320px;
-  overflow: auto;
-`;
 
 const FeatureList: FC<{
   items: { label: string; status: FeatureStatus }[];
@@ -60,6 +56,7 @@ const AggregateClusterTable: FC<{
     variant="compact"
     borders={false}
     isStickyHeader
+    className={tableFullWidthStyle}
     data-testid="vcenter-cluster-details-table"
   >
     <Thead>
@@ -102,7 +99,7 @@ const AggregateCluster: FC<{
 
   return (
     <div
-      className={clusterDetailsTableScrollStyle}
+      className={inventoryTableScroll}
       data-scroll-constrained="true"
       {...chartExportScrollProps}
     >
@@ -207,18 +204,10 @@ export const VCenterClusterDetails: FC<VCenterClusterDetailsProps> = ({
     title={CLUSTER_DETAILS_TITLE}
   >
     <Card isFullHeight>
-      <CardTitle>
-        <Flex
-          justifyContent={{ default: "justifyContentSpaceBetween" }}
-          alignItems={{ default: "alignItemsCenter" }}
-        >
-          <FlexItem>{CLUSTER_DETAILS_TITLE}</FlexItem>
-          <ChartHeaderActions
-            chartId={CLUSTER_DETAILS_CHART_ID}
-            title={CLUSTER_DETAILS_TITLE}
-          />
-        </Flex>
-      </CardTitle>
+      <InventoryReportCardTitle
+        title={CLUSTER_DETAILS_TITLE}
+        chartId={CLUSTER_DETAILS_CHART_ID}
+      />
       <CardBody>
         {isAggregateView || !details ? (
           <AggregateCluster rows={rows} />

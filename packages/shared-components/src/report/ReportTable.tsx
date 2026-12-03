@@ -1,7 +1,7 @@
 import { Button } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import type React from "react";
-import { tableFullWidthStyle } from "./dashboardStyles.js";
+import { tableFullWidthStyle } from "./inventoryReportStyles.js";
 
 export interface ReportTableProps<DataItem> {
   columns: string[];
