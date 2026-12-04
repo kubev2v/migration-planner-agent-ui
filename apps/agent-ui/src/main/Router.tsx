@@ -78,6 +78,24 @@ export const router = createBrowserRouter(
             return { Component: ReportComparisonPage };
           },
         },
+        {
+          path: "appliance-rules/create",
+          lazy: async () => {
+            const { CreateApplianceRulePage } = await import(
+              "../pages/ApplianceRules/CreateApplianceRulePage.tsx"
+            );
+            return { Component: CreateApplianceRulePage };
+          },
+        },
+        {
+          path: "appliance-rules/create/json",
+          lazy: async () => {
+            const { CreateApplianceRuleJsonPage } = await import(
+              "../pages/ApplianceRules/CreateApplianceRuleJsonPage.tsx"
+            );
+            return { Component: CreateApplianceRuleJsonPage };
+          },
+        },
       ],
     },
     {

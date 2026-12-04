@@ -11,6 +11,7 @@ export const AGENT_API_TAGS = [
   "VmLabels",
   "Applications",
   "Appliances",
+  "ApplianceRules",
   "Credentials",
   "Collections",
   "Forecaster",

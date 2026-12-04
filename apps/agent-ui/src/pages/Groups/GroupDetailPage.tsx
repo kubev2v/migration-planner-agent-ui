@@ -215,7 +215,10 @@ export const GroupDetailPage: React.FC = () => {
       pageSize: vmsPageSize,
     },
     {
-      skip: activeTab !== REPORT_TAB.vms || !groupId || !groupFilter,
+      skip:
+        (activeTab !== REPORT_TAB.vms && activeTab !== REPORT_TAB.appliances) ||
+        !groupId ||
+        !groupFilter,
     },
   );
 
@@ -631,6 +634,7 @@ export const GroupDetailPage: React.FC = () => {
                 appliances={appliancesList}
                 loading={groupAppliancesLoading}
                 error={appliancesError}
+                totalVmCount={vmsTotalCount}
                 agentApi={agentApi}
                 vmScopeExpression={groupFilter}
                 selectedApplianceName={selectedApplianceName}
