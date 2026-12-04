@@ -7,6 +7,7 @@ import { Alert } from "@patternfly/react-core";
 import type { FC } from "react";
 import { ComplexityToolView } from "./ComplexityToolView";
 import { ENABLED_RECOMMENDATION_TOOL_IDS } from "./enabledRecommendationTools";
+import { MigrationTimelineToolView } from "./MigrationTimelineToolView";
 import { TimeEstimationToolView } from "./TimeEstimationToolView";
 
 export interface RecommendationToolsRouterProps {
@@ -35,6 +36,16 @@ export const RecommendationToolsRouter: FC<RecommendationToolsRouterProps> = ({
   if (tool === "complexity") {
     return (
       <ComplexityToolView
+        onBack={onBack}
+        clusterName={clusterName}
+        filterExpression={filterExpression}
+      />
+    );
+  }
+
+  if (tool === "timeline") {
+    return (
+      <MigrationTimelineToolView
         onBack={onBack}
         clusterName={clusterName}
         filterExpression={filterExpression}

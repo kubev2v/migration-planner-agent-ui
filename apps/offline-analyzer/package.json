@@ -19,6 +19,7 @@
     "@hookform/resolvers": "^5.9.2",
     "@openshift-migration-advisor/offline-analyzer-sdk": "0.33.1-d63d5073ca08",
     "@openshift-migration-advisor/shared-components": "workspace:*",
+    "@patternfly/react-charts": "^8.7.0",
     "@patternfly/react-core": "^6.7.0",
     "@patternfly/react-icons": "^6.7.0",
     "@patternfly/react-table": "^6.7.0",

@@ -14,7 +14,6 @@ describe("MigrationRecommendationsView", () => {
         selectedTool={null}
         onSelectTool={vi.fn()}
         isAggregateView
-        canOpenArchitecture
         renderSelectedTool={() => <div data-testid="tool-view" />}
       />,
     );

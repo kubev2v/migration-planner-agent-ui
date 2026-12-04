@@ -2,7 +2,8 @@ export type RecommendationToolId =
   | "architecture"
   | "cost-estimation"
   | "time-estimation"
-  | "complexity";
+  | "complexity"
+  | "timeline";
 
 export interface RecommendationToolCard {
   id: RecommendationToolId;
