@@ -10,7 +10,7 @@ ENV GIT_TAG=${GIT_TAG}
 # stays in sync when the Yarn version is bumped (e.g. by Renovate).
 RUN YARN_RELEASE="$(sed -n 's/^yarnPath:[[:space:]]*//p' .yarnrc.yml)" && node "${YARN_RELEASE}" install --immutable && node "${YARN_RELEASE}" build:all
 
-FROM registry.access.redhat.com/ubi9/nginx-124@sha256:f1a01964e0fb5de8d75f2b6d4898d4ff3f62c632971b94db1bd32dd8b9988f18
+FROM registry.access.redhat.com/ubi9/nginx-124@sha256:49fbae3ebb6aa8be3944137abc5de4e6bca0b3aae731ef65797314eab65cf3ae
 # Required labels for Red Hat / Enterprise Contract
 ARG IMAGE_NAME=migration-planner-agent-ui
 ARG IMAGE_VERSION=0.0.0
