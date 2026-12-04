@@ -13,6 +13,7 @@ export const chartColorFailure = chart_color_yellow_300.value;
 
 export const REPORT_CARD_EMPTY_STATE_TITLES = {
   networks: "Network data not collected",
+  networkAdapters: "Network adapter data not collected",
   nicCount: "NIC count data not collected",
   hosts: "Host data not collected",
   esxiHostHardware: "ESXi host hardware data not collected",

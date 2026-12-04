@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildInventoryDetailsTabUrl,
   buildOverviewTabUrl,
   buildVmDetailUrl,
   buildVmsTabUrl,
@@ -34,6 +35,23 @@ describe("resolveReportTab", () => {
     expect(
       resolveReportTab(new URLSearchParams("tab=recommendations"), false),
     ).toBe(REPORT_TAB.recommendations);
+  });
+
+  it("returns the inventory details tab from the URL", () => {
+    expect(
+      resolveReportTab(new URLSearchParams("tab=inventory-details"), false),
+    ).toBe(REPORT_TAB.inventoryDetails);
+  });
+});
+
+describe("buildInventoryDetailsTabUrl", () => {
+  it("sets the inventory-details tab and clears vmId", () => {
+    const params = buildInventoryDetailsTabUrl(
+      new URLSearchParams("tab=vms&vmId=vm-1&recommendationTool=architecture"),
+    );
+    expect(params.get("tab")).toBe("inventory-details");
+    expect(params.get("vmId")).toBeNull();
+    expect(params.get("recommendationTool")).toBeNull();
   });
 });
 

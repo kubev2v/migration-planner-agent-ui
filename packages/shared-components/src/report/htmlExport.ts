@@ -1,10 +1,5 @@
 import { type ChartCaptureSource, releaseCanvas } from "./chartExport.js";
 
-export interface HtmlReportImage {
-  name: string;
-  dataUrl: string;
-}
-
 export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -14,19 +9,33 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+export interface HtmlReportImage {
+  name: string;
+  dataUrl: string;
+  pdfSection?: string;
+}
+
 export function buildHtmlReport(
   documentTitle: string,
   images: HtmlReportImage[],
   generatedAt = new Date(),
 ): string {
+  let lastSection: string | undefined;
   const sections = images
-    .map(
-      (image) => `
+    .map((image) => {
+      const sectionHeading =
+        image.pdfSection && image.pdfSection !== lastSection
+          ? (() => {
+              lastSection = image.pdfSection;
+              return `<h2 class="report-section">${escapeHtml(image.pdfSection)}</h2>`;
+            })()
+          : "";
+      return `${sectionHeading}
     <section>
-      <h2>${escapeHtml(image.name)}</h2>
+      <h3>${escapeHtml(image.name)}</h3>
       <img src="${image.dataUrl}" alt="${escapeHtml(image.name)}" />
-    </section>`,
-    )
+    </section>`;
+    })
     .join("\n");
 
   return `<!DOCTYPE html>
@@ -44,6 +53,13 @@ export function buildHtmlReport(
     }
     h1 { font-size: 28px; margin-bottom: 8px; }
     h2 { font-size: 18px; margin: 32px 0 12px; }
+    h2.report-section {
+      font-size: 22px;
+      margin: 48px 0 24px;
+      border-bottom: 1px solid #d2d2d2;
+      padding-bottom: 8px;
+    }
+    h3 { font-size: 16px; margin: 24px 0 12px; }
     .meta { color: #6a6e73; margin-bottom: 24px; }
     img {
       width: 100%;
@@ -71,6 +87,7 @@ export async function buildHtmlFromCharts(
       images.push({
         name: chart.title,
         dataUrl: canvas.toDataURL("image/png"),
+        pdfSection: chart.pdfSection,
       });
     } finally {
       releaseCanvas(canvas);
