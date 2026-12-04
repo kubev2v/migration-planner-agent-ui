@@ -35,6 +35,12 @@ describe("resolveReportTab", () => {
       resolveReportTab(new URLSearchParams("tab=recommendations"), false),
     ).toBe(REPORT_TAB.recommendations);
   });
+
+  it("returns the inventory details tab from the URL", () => {
+    expect(
+      resolveReportTab(new URLSearchParams("tab=inventory-details"), false),
+    ).toBe(REPORT_TAB.inventoryDetails);
+  });
 });
 
 describe("buildVmDetailUrl", () => {

@@ -365,8 +365,6 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
                   ramGB={clusterView.ramGB}
                   vms={clusterView.viewVms}
                   clusters={clusterView.viewClusters}
-                  vcenterVersion={inventory?.vcenter_version}
-                  vcenterId={inventory?.vcenter_id}
                   isAggregateView={clusterView.isAggregateView}
                   clusterFound={clusterView.clusterFound}
                   onConcernClick={handleConcernClick}

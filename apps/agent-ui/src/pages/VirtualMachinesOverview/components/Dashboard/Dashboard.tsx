@@ -5,20 +5,15 @@ import type {
   VMs,
 } from "@openshift-migration-advisor/agent-sdk";
 import {
-  buildClusterDetailRows,
-  buildClusterDetails,
-  buildInfrastructureSummary,
   ClustersOverview,
   CpuAndMemoryOverview,
   ErrorTable,
   HostPowerStates,
   HostsOverview,
-  InfrastructureSummary,
   NetworkOverview,
   OSDistribution,
   type OSDistributionEntry,
   StorageOverview,
-  VCenterClusterDetails,
   VMMigrationStatus,
   VmPowerStates,
   WarningsTable,
@@ -26,7 +21,7 @@ import {
 import { Gallery, GalleryItem, Grid, GridItem } from "@patternfly/react-core";
 import { InboxIcon } from "@patternfly/react-icons";
 import type React from "react";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { AppEmptyState } from "../../../../common/components";
 import type { VMFilters } from "../VirtualMachinesTab/vmFilters";
 import { parseMemoryTierLabelToRange } from "../VirtualMachinesTab/vmTableShared";
@@ -37,8 +32,6 @@ interface DashboardProps {
   ramGB?: VMResourceBreakdown;
   vms: VMs;
   clusters?: { [key: string]: InventoryData };
-  vcenterVersion?: string;
-  vcenterId?: string;
   isAggregateView?: boolean;
   clusterFound?: boolean;
   onConcernClick?: (concernLabel: string) => void;
@@ -51,8 +44,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
   ramGB,
   vms,
   clusters,
-  vcenterVersion,
-  vcenterId,
   isAggregateView = true,
   clusterFound = true,
   onConcernClick,
@@ -85,29 +76,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
         },
         {} as Record<string, OSDistributionEntry>,
       );
-
-  const infrastructureSummary = useMemo(
-    () =>
-      buildInfrastructureSummary({
-        infra,
-        vcenterVersion,
-        vcenterId,
-        clusters,
-      }),
-    [infra, vcenterVersion, vcenterId, clusters],
-  );
-
-  const clusterRows = useMemo(
-    () => buildClusterDetailRows(clusters),
-    [clusters],
-  );
-
-  const clusterDetails = useMemo(() => {
-    if (isAggregateView || !clusters) {
-      return undefined;
-    }
-    return buildClusterDetails(Object.values(clusters)[0]);
-  }, [clusters, isAggregateView]);
 
   const handleMemoryTierSelect = useCallback(
     (tierLabel: string) => {
@@ -161,18 +129,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <Grid hasGutter>
-      <GridItem>
-        <InfrastructureSummary summary={infrastructureSummary} />
-      </GridItem>
-
-      <GridItem>
-        <VCenterClusterDetails
-          isAggregateView={isAggregateView}
-          rows={clusterRows}
-          details={clusterDetails}
-        />
-      </GridItem>
-
       <GridItem>
         <Gallery hasGutter minWidths={{ default: "40%" }}>
           <GalleryItem>
