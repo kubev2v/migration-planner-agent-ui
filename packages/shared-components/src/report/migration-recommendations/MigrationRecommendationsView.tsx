@@ -9,7 +9,6 @@ export interface MigrationRecommendationsViewProps {
   onSelectTool: (toolId: RecommendationToolId) => void;
   isAggregateView: boolean;
   areToolsDisabled?: boolean;
-  canOpenArchitecture?: boolean;
   isPartner?: boolean;
   enabledToolIds?: RecommendationToolId[];
   renderSelectedTool: (toolId: RecommendationToolId) => ReactNode;
@@ -22,7 +21,6 @@ export const MigrationRecommendationsView: FC<
   onSelectTool,
   isAggregateView,
   areToolsDisabled = false,
-  canOpenArchitecture = true,
   isPartner = false,
   enabledToolIds,
   renderSelectedTool,
@@ -32,11 +30,7 @@ export const MigrationRecommendationsView: FC<
       isAggregateView,
       isPartner,
       enabledToolIds,
-    }).map((card) =>
-      card.id === "architecture" && !canOpenArchitecture
-        ? { ...card, isDisabled: true }
-        : card,
-    );
+    });
     return (
       <RecommendationToolsLanding
         tools={tools}

@@ -11,7 +11,7 @@ describe("recommendation tool catalog", () => {
       getRecommendationToolCards({ isAggregateView: true }).map(
         (card) => card.id,
       ),
-    ).toEqual(["architecture", "time-estimation", "complexity"]);
+    ).toEqual(["architecture", "time-estimation", "complexity", "timeline"]);
   });
 
   it("includes cost estimation for partners on the aggregate view", () => {
@@ -25,6 +25,7 @@ describe("recommendation tool catalog", () => {
       "cost-estimation",
       "time-estimation",
       "complexity",
+      "timeline",
     ]);
   });
 
@@ -34,6 +35,7 @@ describe("recommendation tool catalog", () => {
       "architecture",
       "time-estimation",
       "complexity",
+      "timeline",
     ]);
   });
 
@@ -48,6 +50,7 @@ describe("recommendation tool catalog", () => {
       "cost-estimation",
       "time-estimation",
       "complexity",
+      "timeline",
     ]);
   });
 

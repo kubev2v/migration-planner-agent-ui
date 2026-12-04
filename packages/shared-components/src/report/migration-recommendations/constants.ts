@@ -33,6 +33,13 @@ export const RECOMMENDATION_TOOL_CARDS: RecommendationToolCard[] = [
       "View complexity signals to compare migration effort across clusters.",
     isDisabled: false,
   },
+  {
+    id: "timeline",
+    title: "Migration timeline",
+    description:
+      "Estimate migration timelines and track projected migration velocity.",
+    isDisabled: false,
+  },
 ];
 
 const ENVIRONMENT_WIDE_TOOL_IDS: RecommendationToolId[] = [
@@ -40,6 +47,7 @@ const ENVIRONMENT_WIDE_TOOL_IDS: RecommendationToolId[] = [
   "cost-estimation",
   "time-estimation",
   "complexity",
+  "timeline",
 ];
 
 const CLUSTER_TOOL_IDS: RecommendationToolId[] = [
@@ -47,6 +55,7 @@ const CLUSTER_TOOL_IDS: RecommendationToolId[] = [
   "cost-estimation",
   "time-estimation",
   "complexity",
+  "timeline",
 ];
 
 const isCatalogToolVisible = (
@@ -91,3 +100,9 @@ export const getRecommendationToolTitle = (
   toolId: RecommendationToolId,
 ): string =>
   RECOMMENDATION_TOOL_CARDS.find((card) => card.id === toolId)?.title ?? "";
+
+export const getRecommendationToolDescription = (
+  toolId: RecommendationToolId,
+): string =>
+  RECOMMENDATION_TOOL_CARDS.find((card) => card.id === toolId)?.description ??
+  "";

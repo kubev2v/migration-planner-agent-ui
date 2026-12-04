@@ -35,7 +35,6 @@ export const MigrationRecommendationsPanel: FC<
     onSelectTool={onSelectTool}
     isAggregateView={isAggregateView}
     areToolsDisabled={areToolsDisabled}
-    canOpenArchitecture={false}
     enabledToolIds={ENABLED_RECOMMENDATION_TOOL_IDS}
     renderSelectedTool={(tool) => (
       <RecommendationToolsRouter

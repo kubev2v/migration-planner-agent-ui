@@ -1,4 +1,5 @@
 import type { RecommendationToolId } from "@openshift-migration-advisor/shared-components";
+import { ENABLED_RECOMMENDATION_TOOL_IDS } from "../MigrationRecommendations/enabledRecommendationTools";
 
 /** Tab indices for report overview pages (Assessment / VMs / Recommendations). */
 export const REPORT_TAB = {
@@ -8,13 +9,6 @@ export const REPORT_TAB = {
 } as const;
 
 export const RECOMMENDATION_TOOL_PARAM = "recommendationTool";
-
-const RECOMMENDATION_TOOL_IDS = new Set<RecommendationToolId>([
-  "architecture",
-  "cost-estimation",
-  "time-estimation",
-  "complexity",
-]);
 
 export type ReportTabIndex = (typeof REPORT_TAB)[keyof typeof REPORT_TAB];
 
@@ -105,7 +99,10 @@ export function getRecommendationToolParam(
   searchParams: URLSearchParams,
 ): RecommendationToolId | null {
   const value = searchParams.get(RECOMMENDATION_TOOL_PARAM);
-  if (!value || !RECOMMENDATION_TOOL_IDS.has(value as RecommendationToolId)) {
+  if (
+    !value ||
+    !ENABLED_RECOMMENDATION_TOOL_IDS.includes(value as RecommendationToolId)
+  ) {
     return null;
   }
   return value as RecommendationToolId;

@@ -662,6 +662,7 @@ __metadata:
     "@hookform/resolvers": "npm:^5.9.2"
     "@openshift-migration-advisor/offline-analyzer-sdk": "npm:0.33.1-d63d5073ca08"
     "@openshift-migration-advisor/shared-components": "workspace:*"
+    "@patternfly/react-charts": "npm:^8.7.0"
     "@patternfly/react-core": "npm:^6.7.0"
     "@patternfly/react-icons": "npm:^6.7.0"
     "@patternfly/react-table": "npm:^6.7.0"
