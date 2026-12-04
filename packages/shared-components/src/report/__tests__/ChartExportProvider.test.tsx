@@ -187,7 +187,7 @@ describe("ChartExportProvider", () => {
 
     await user.click(screen.getByRole("button", { name: "Download all" }));
 
-    expect(zipFiles).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(zipFiles).toHaveBeenCalledTimes(1));
     expect(downloadFile).toHaveBeenCalledWith(expect.any(Blob), "charts.zip");
   });
 

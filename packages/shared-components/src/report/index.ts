@@ -124,6 +124,11 @@ export {
   InfrastructureSummary,
   type InfrastructureSummaryProps,
 } from "./InfrastructureSummary.js";
+export {
+  type InventoryDetailsInfra,
+  InventoryDetailsPanel,
+  type InventoryDetailsPanelProps,
+} from "./InventoryDetailsPanel.js";
 export { InventoryReportCardTitle } from "./InventoryReportCardTitle.js";
 export type {
   ClusterDetailRow,
@@ -384,6 +389,12 @@ export {
   type StandardReportExportOptionsConfig,
   standardReportExportOptions,
 } from "./reportExportOptions.js";
+export {
+  getReportTabPanelCaptureProps,
+  REPORT_TAB_INACTIVE_CAPTURE_ATTR,
+  type ReportTabPanelCaptureProps,
+  reportTabCapturePanelClass,
+} from "./reportTabCapture.js";
 export { StorageCapacitySummaryBar } from "./StorageCapacitySummaryBar.js";
 export {
   StorageDatastoreDetails,

@@ -1,10 +1,11 @@
 import type { RecommendationToolId } from "@openshift-migration-advisor/shared-components";
 
-/** Tab indices for report overview pages (Assessment / VMs / Recommendations). */
+/** Tab indices for report overview pages (Assessment / Inventory / VMs / …). */
 export const REPORT_TAB = {
   overview: 0,
-  vms: 1,
-  recommendations: 2,
+  inventoryDetails: 1,
+  vms: 2,
+  recommendations: 3,
 } as const;
 
 export const RECOMMENDATION_TOOL_PARAM = "recommendationTool";
@@ -76,6 +77,9 @@ export function resolveReportTab(
   hasActiveVmFilters: boolean,
 ): ReportTabIndex {
   const tabParam = searchParams.get("tab");
+  if (tabParam === "inventory-details") {
+    return REPORT_TAB.inventoryDetails;
+  }
   if (tabParam === "vms") {
     return REPORT_TAB.vms;
   }
@@ -92,6 +96,9 @@ export function resolveReportTab(
 }
 
 function reportTabToParam(tabIndex: string | number): string {
+  if (tabIndex === REPORT_TAB.inventoryDetails) {
+    return "inventory-details";
+  }
   if (tabIndex === REPORT_TAB.vms) {
     return "vms";
   }
@@ -175,6 +182,16 @@ export function buildOverviewTabUrl(
   const params = new URLSearchParams(searchParams);
   params.delete("vmId");
   setTabParam(params, REPORT_TAB.overview);
+  clearRecommendationToolParam(params);
+  return params;
+}
+
+export function buildInventoryDetailsTabUrl(
+  searchParams: URLSearchParams,
+): URLSearchParams {
+  const params = new URLSearchParams(searchParams);
+  params.delete("vmId");
+  setTabParam(params, REPORT_TAB.inventoryDetails);
   clearRecommendationToolParam(params);
   return params;
 }
