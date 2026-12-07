@@ -3,7 +3,7 @@ import {
   FormSelect,
   FormSelectOption,
 } from "@patternfly/react-core";
-import { Controller, type FieldError, useFormContext } from "react-hook-form";
+import { Controller, useFormContext } from "react-hook-form";
 
 import FormFieldHelperText from "./FormFieldHelperText.js";
 import type { FormGroupProps } from "./types.js";
@@ -14,6 +14,7 @@ export default function SelectFormGroup({
   name,
   isRequired = false,
   options,
+  onValueChange,
   helpText,
   isDisabled = false,
   ...props
@@ -22,12 +23,10 @@ export default function SelectFormGroup({
     label: string;
     value: string;
   }[];
+  onValueChange?: (value: string) => void;
 } & FormGroupProps) {
   const methods = useFormContext();
-  const error = methods.formState.errors[name] as FieldError | undefined;
-  const isTouched = methods.formState.touchedFields[name] as
-    | boolean
-    | undefined;
+  const { error, isTouched } = methods.getFieldState(name, methods.formState);
   const isSubmitted = methods.formState.isSubmitted;
   const showError = error && (isTouched || isSubmitted);
 
@@ -37,7 +36,15 @@ export default function SelectFormGroup({
         name={name}
         control={methods.control}
         render={({ field }) => (
-          <FormSelect id={id} isDisabled={isDisabled} {...field}>
+          <FormSelect
+            id={id}
+            isDisabled={isDisabled}
+            {...field}
+            onChange={(_event, value) => {
+              field.onChange(value);
+              onValueChange?.(value);
+            }}
+          >
             {options.map((option) => (
               <FormSelectOption
                 key={option.value}

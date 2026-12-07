@@ -5,7 +5,7 @@ import {
   ValidatedOptions,
 } from "@patternfly/react-core";
 import type { FocusEvent } from "react";
-import { type FieldError, useFormContext } from "react-hook-form";
+import { useFormContext } from "react-hook-form";
 
 import FormFieldHelperText from "./FormFieldHelperText.js";
 import type { FormGroupProps } from "./types.js";
@@ -29,10 +29,7 @@ export default function TextInputFormGroup({
   ...props
 }: TextInputFormGroupProps) {
   const methods = useFormContext();
-  const error = methods.formState.errors[name] as FieldError | undefined;
-  const isTouched = methods.formState.touchedFields[name] as
-    | boolean
-    | undefined;
+  const { error, isTouched } = methods.getFieldState(name, methods.formState);
   const isSubmitted = methods.formState.isSubmitted;
   const registration = methods.register(name);
   const showError = error && (isTouched || isSubmitted);

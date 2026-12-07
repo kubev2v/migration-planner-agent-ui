@@ -18,6 +18,7 @@ import "./api/forecasterEndpoints";
 import "./api/groupsEndpoints";
 import "./api/lifecycleEndpoints";
 import "./api/vmsEndpoints";
+import "./api/applianceRulesEndpoints";
 
 /**
  * The agent SDK parses OpenAPI `date-time` fields as `Date` (collection and

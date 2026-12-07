@@ -174,6 +174,8 @@ export function buildApplicationsTabUrl(
   return params;
 }
 
+export const APPLIANCES_SUBTAB_PARAM = "appliancesSubtab";
+
 export function buildAppliancesTabUrl(
   searchParams: URLSearchParams,
 ): URLSearchParams {
@@ -181,6 +183,14 @@ export function buildAppliancesTabUrl(
   params.delete("vmId");
   params.delete("application");
   setTabParam(params, REPORT_TAB.appliances);
+  return params;
+}
+
+export function buildAppliancesRulesTabUrl(
+  searchParams: URLSearchParams,
+): URLSearchParams {
+  const params = buildAppliancesTabUrl(searchParams);
+  params.set(APPLIANCES_SUBTAB_PARAM, "rules");
   return params;
 }
 

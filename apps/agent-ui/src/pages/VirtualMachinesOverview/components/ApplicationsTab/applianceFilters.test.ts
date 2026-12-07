@@ -29,9 +29,13 @@ describe("filterAppliances", () => {
     expect(
       filterAppliances(appliances, {
         nameSearch: "",
+        vmNameSearch: "",
         vmIds: [],
         vendors: ["F5"],
         versions: [],
+        categories: [],
+        readiness: [],
+        confidencePercents: [],
       }),
     ).toEqual([appliances[0]]);
   });
@@ -40,9 +44,13 @@ describe("filterAppliances", () => {
     expect(
       filterAppliances(appliances, {
         nameSearch: "",
+        vmNameSearch: "",
         vmIds: ["vm-3"],
         vendors: [],
         versions: [],
+        categories: [],
+        readiness: [],
+        confidencePercents: [],
       }),
     ).toEqual([appliances[1]]);
   });

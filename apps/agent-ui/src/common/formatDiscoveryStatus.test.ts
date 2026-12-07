@@ -4,6 +4,7 @@ import { getDiscoverySharingStatus } from "./formatDiscoveryStatus";
 
 const minimalImageUpgradeStatus: AgentStatus["imageUpgradeStatus"] = {
   currentVersion: "0.0.0",
+  latest: null,
   upload: { state: "idle", lastError: null },
   upgrade: null,
   upgradeError: null,
