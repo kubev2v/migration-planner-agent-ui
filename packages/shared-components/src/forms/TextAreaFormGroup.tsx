@@ -1,8 +1,17 @@
-import { FormGroup, TextArea, ValidatedOptions } from "@patternfly/react-core";
+import {
+  FormGroup,
+  TextArea,
+  type TextAreaProps,
+  ValidatedOptions,
+} from "@patternfly/react-core";
 import { type FieldError, useFormContext } from "react-hook-form";
 
 import FormFieldHelperText from "./FormFieldHelperText.js";
 import type { FormGroupProps } from "./types.js";
+
+interface TextAreaFormGroupProps extends FormGroupProps {
+  textAreaProps?: TextAreaProps;
+}
 
 export default function TextAreaFormGroup({
   id,
@@ -12,8 +21,9 @@ export default function TextAreaFormGroup({
   isDisabled = false,
   placeholder = "",
   helpText,
+  textAreaProps,
   ...props
-}: FormGroupProps) {
+}: TextAreaFormGroupProps) {
   const methods = useFormContext();
   const error = methods.formState.errors[name] as FieldError | undefined;
   const isTouched = methods.formState.touchedFields[name] as
@@ -25,6 +35,7 @@ export default function TextAreaFormGroup({
   return (
     <FormGroup label={label} isRequired={isRequired} fieldId={id} {...props}>
       <TextArea
+        {...textAreaProps}
         id={id}
         placeholder={placeholder}
         isRequired={isRequired}
