@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import {
+  formatConditionHumanSummary,
+  formatRuleMatchRequirement,
+  getRuleDisplayName,
+} from "./applianceRuleDisplay";
+import {
+  buildExpression,
+  parseExpressionToConditionForm,
+  ruleRequestToFormState,
+} from "./applianceRuleRequestBuilder";
+import type { ApplianceRule } from "./applianceRulesApi";
+
+describe("applianceRuleRequestBuilder", () => {
+  it("parses contains expressions back into form fields", () => {
+    const parsed = parseExpressionToConditionForm({
+      name: "vapp_product",
+      expression: "Name ~ /PA-VM/i",
+    });
+    expect(parsed.field).toBe("vapp_product");
+    expect(parsed.operator).toBe("contains");
+    expect(parsed.value).toBe("PA-VM");
+  });
+
+  it("parses equals expressions back into form fields", () => {
+    const parsed = parseExpressionToConditionForm({
+      name: "annotation",
+      expression: "Annotation = 'Cisco ISE'",
+    });
+    expect(parsed.field).toBe("annotation");
+    expect(parsed.operator).toBe("equals");
+    expect(parsed.value).toBe("Cisco ISE");
+  });
+
+  it("builds contains expressions accepted by the agent parser", () => {
+    expect(buildExpression("name", "contains", "vm")).toBe("Name ~ /(?i)vm/");
+  });
+
+  it("round-trips form conditions through buildExpression", () => {
+    const expression = buildExpression("guest_id", "contains", "vmnix");
+    const parsed = parseExpressionToConditionForm({
+      name: "guest_id",
+      expression,
+    });
+    expect(parsed.field).toBe("guest_id");
+    expect(parsed.operator).toBe("contains");
+    expect(parsed.value).toBe("vmnix");
+  });
+
+  it("formats human-readable condition summaries for expanded rows", () => {
+    expect(
+      formatConditionHumanSummary({
+        name: "vapp_product",
+        expression: "Name ~ /PA-VM/i",
+      }),
+    ).toBe("Product name contains 'PA-VM*'");
+    expect(
+      formatConditionHumanSummary({
+        name: "annotation",
+        expression: "Annotation = 'Cisco ISE'",
+      }),
+    ).toBe("Annotation equals 'Cisco ISE'");
+  });
+
+  it("derives built-in rule display names from appliance family and condition", () => {
+    expect(
+      getRuleDisplayName({
+        name: "Cisco Identity Services Engine (ISE)",
+        vendor: "Cisco",
+        category: "Identity / access",
+        osv_verdict: "unknown",
+        max_confidence: "high",
+        kind: "default",
+        active: true,
+        min_matched: 1,
+        conditions: [{ name: "vapp_product", expression: "Name ~ /ISE/i" }],
+      }),
+    ).toBe("Cisco ISE product signature");
+    expect(
+      getRuleDisplayName({
+        name: "Palo Alto Networks VM-Series NGFW",
+        vendor: "Palo Alto Networks",
+        category: "Firewall / NGFW",
+        osv_verdict: "unknown",
+        max_confidence: "high",
+        kind: "custom",
+        active: true,
+        min_matched: 1,
+        conditions: [{ name: "vapp_product", expression: "Name ~ /PA-VM/i" }],
+      }),
+    ).toBe("Palo Alto Networks VM-Series NGFW");
+  });
+
+  it("formats min_matched requirement copy", () => {
+    const rule: ApplianceRule = {
+      name: "Example",
+      vendor: "Vendor",
+      category: "Cat",
+      osv_verdict: "unknown",
+      max_confidence: "high",
+      kind: "custom",
+      active: true,
+      min_matched: 2,
+      conditions: [
+        { name: "vapp_product", expression: "Name ~ /a/i" },
+        { name: "annotation", expression: "Annotation ~ /b/i" },
+      ],
+    };
+    expect(formatRuleMatchRequirement(rule)).toBe(
+      "At least 2 of 2 conditions must match.",
+    );
+    expect(
+      formatRuleMatchRequirement({
+        ...rule,
+        min_matched: 1,
+        conditions: [{ name: "vapp_product", expression: "Name ~ /a/i" }],
+      }),
+    ).toBe("At least 1 of 1 condition must match.");
+  });
+
+  it("maps rule requests to editable form state", () => {
+    const state = ruleRequestToFormState({
+      name: "Palo Alto Networks VM-Series NGFW",
+      vendor: "Palo Alto Networks",
+      category: "Firewall / NGFW",
+      osv_verdict: "unknown",
+      max_confidence: "high",
+      min_matched: 1,
+      conditions: [{ name: "vapp_product", expression: "Name ~ /PA-VM/i" }],
+    });
+    expect(state.applianceName).toBe("Palo Alto Networks VM-Series NGFW");
+    expect(state.conditions[0]?.field).toBe("vapp_product");
+    expect(state.conditions[0]?.operator).toBe("contains");
+    expect(state.conditions[0]?.value).toBe("PA-VM");
+    expect(state.conditions[0]?.clientKey).toBeTruthy();
+  });
+});

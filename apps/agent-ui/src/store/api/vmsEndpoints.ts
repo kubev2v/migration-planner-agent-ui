@@ -14,7 +14,9 @@ import { getLatestCollectionId } from "../../api/collectionApi";
 import type { VirtualMachineWithGroupItems } from "../../pages/Groups/utils/vmGroupMembership";
 import { fetchApplianceDrawerVms } from "../../pages/VirtualMachinesOverview/components/ApplicationsTab/applianceDrawerVms";
 import {
+  type ApplianceDetectionResult,
   type ApplianceOverview,
+  detectCollectionAppliances,
   listCollectionAppliances,
 } from "../../pages/VirtualMachinesOverview/components/ApplicationsTab/appliancesApi";
 import { fetchApplicationDrawerVms } from "../../pages/VirtualMachinesOverview/components/ApplicationsTab/applicationDrawerVms";
@@ -208,6 +210,24 @@ export const vmsEndpoints = agentApiSlice.injectEndpoints({
       providesTags: ["Appliances"],
     }),
 
+    getApplianceDetectionCoverage: build.query<
+      ApplianceDetectionResult,
+      string | undefined
+    >({
+      query: (filterExpression) => async (sdk) => {
+        const collectionId = await getLatestCollectionId(sdk);
+        if (!collectionId) {
+          return {
+            appliances: [],
+            undetectedVmCount: 0,
+            undetectedVms: [],
+          };
+        }
+        return detectCollectionAppliances(sdk, collectionId, filterExpression);
+      },
+      providesTags: ["Appliances"],
+    }),
+
     // VMs running a given application, enriched with each VM's group membership,
     // for the applications drawer. Depends on the VM list, the label set and
     // group membership, so it provides all three LIST tags — a label or group
@@ -350,6 +370,8 @@ export const {
   useGetClusterUtilizationQuery,
   useGetApplicationsQuery,
   useGetAppliancesQuery,
+  useGetApplianceDetectionCoverageQuery,
+  useLazyGetApplianceDetectionCoverageQuery,
   useGetApplicationDrawerVmsQuery,
   useSetVMExclusionMutation,
   useUpdateVirtualMachineMutation,

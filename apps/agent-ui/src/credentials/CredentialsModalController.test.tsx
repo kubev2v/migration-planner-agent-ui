@@ -85,11 +85,17 @@ describe("CredentialsModalController", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
+    const preventExpectedWindowError = (event: ErrorEvent) =>
+      event.preventDefault();
+    window.addEventListener("error", preventExpectedWindowError);
 
-    expect(() => renderHook(() => useCredentialsModal())).toThrow(
-      /CredentialsModalProvider/,
-    );
-
-    consoleError.mockRestore();
+    try {
+      expect(() => renderHook(() => useCredentialsModal())).toThrow(
+        /CredentialsModalProvider/,
+      );
+    } finally {
+      window.removeEventListener("error", preventExpectedWindowError);
+      consoleError.mockRestore();
+    }
   });
 });
