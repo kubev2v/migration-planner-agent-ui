@@ -903,11 +903,19 @@ function adjustVmsTotals(
 }
 
 function cloneInventory(inventory: Inventory): Inventory {
-  try {
-    return structuredClone(inventory);
-  } catch {
-    return JSON.parse(JSON.stringify(inventory)) as Inventory;
-  }
+  // `inventory` can be an Immer draft from RTK Query's updateQueryData.
+  // structuredClone cannot clone that Proxy, and a JSON fallback would turn
+  // Date fields such as created_at and collection_time into strings.
+  return {
+    ...inventory,
+    clusters: Object.fromEntries(
+      Object.entries(inventory.clusters ?? {}).map(([key, cluster]) => [
+        key,
+        { ...cluster },
+      ]),
+    ),
+    ...(inventory.vcenter ? { vcenter: { ...inventory.vcenter } } : {}),
+  };
 }
 
 function findClusterKey(
