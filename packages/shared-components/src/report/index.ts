@@ -124,6 +124,11 @@ export {
   InfrastructureSummary,
   type InfrastructureSummaryProps,
 } from "./InfrastructureSummary.js";
+export {
+  type InventoryDetailsInfra,
+  InventoryDetailsPanel,
+  type InventoryDetailsPanelProps,
+} from "./InventoryDetailsPanel.js";
 export { InventoryReportCardTitle } from "./InventoryReportCardTitle.js";
 export type {
   ClusterDetailRow,
