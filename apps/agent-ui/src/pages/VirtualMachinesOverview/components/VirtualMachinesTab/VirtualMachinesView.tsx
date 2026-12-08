@@ -99,7 +99,7 @@ export const VirtualMachinesView: React.FC<VirtualMachinesViewProps> = ({
   const dispatch = useAppDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
   const variant = groupContext ? "groups" : "overview";
-  const [selectedVMId, setSelectedVMId] = useState<string | null>(null);
+  const selectedVMId = searchParams.get("vmId");
   const [selectedVMs, setSelectedVMs] = useState<Set<string>>(new Set());
   const [isInspectionModalOpen, setIsInspectionModalOpen] = useState(false);
   const [inspectionActive, setInspectionActive] = useState(false);
@@ -166,14 +166,7 @@ export const VirtualMachinesView: React.FC<VirtualMachinesViewProps> = ({
   const [setVMExclusion] = useSetVMExclusionMutation();
   const [updateVMLabels] = useUpdateVMLabelsMutation();
 
-  const vmIdParam = searchParams.get("vmId");
   const vmSectionParam = searchParams.get("vmSection");
-
-  useEffect(() => {
-    if (vmIdParam) {
-      setSelectedVMId(vmIdParam);
-    }
-  }, [vmIdParam]);
 
   // Labels state
   const [isAddLabelsModalOpen, setIsAddLabelsModalOpen] = useState(false);
@@ -450,23 +443,18 @@ export const VirtualMachinesView: React.FC<VirtualMachinesViewProps> = ({
   );
 
   const handleVMClick = (vmId: string) => {
-    setSelectedVMId(vmId);
-    setSearchParams(buildVmDetailUrl(searchParams, vmId), { replace: true });
+    setSearchParams(buildVmDetailUrl(searchParams, vmId));
   };
 
   const handleVMApplicationsClick = (vmId: string) => {
-    setSelectedVMId(vmId);
     setSearchParams(
       buildVmDetailUrl(searchParams, vmId, { section: "applications" }),
-      { replace: true },
     );
   };
 
   const handleVMIssuesClick = (vmId: string) => {
-    setSelectedVMId(vmId);
     setSearchParams(
       buildVmDetailUrl(searchParams, vmId, { section: "issues" }),
-      { replace: true },
     );
   };
 
@@ -480,7 +468,6 @@ export const VirtualMachinesView: React.FC<VirtualMachinesViewProps> = ({
   }, [searchParams, setSearchParams]);
 
   const handleBack = () => {
-    setSelectedVMId(null);
     if (searchParams.has("vmId") || searchParams.has("vmSection")) {
       const newParams = new URLSearchParams(searchParams);
       newParams.delete("vmId");

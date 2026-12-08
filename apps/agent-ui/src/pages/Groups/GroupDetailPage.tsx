@@ -291,7 +291,7 @@ export const GroupDetailPage: React.FC = () => {
   };
 
   const handleNavigateToVm = (vmId: string) => {
-    setSearchParams(buildVmDetailUrl(searchParams, vmId), { replace: true });
+    setSearchParams(buildVmDetailUrl(searchParams, vmId));
     setVmsPage(1);
   };
 

@@ -479,7 +479,7 @@ export const ReportContainer: React.FC = () => {
   };
 
   const handleNavigateToVm = (vmId: string) => {
-    setSearchParams(buildVmDetailUrl(searchParams, vmId), { replace: true });
+    setSearchParams(buildVmDetailUrl(searchParams, vmId));
     setVmsPage(1);
   };
 
