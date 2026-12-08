@@ -4,6 +4,7 @@ import type {
   VirtualMachine,
   VMs,
 } from "@openshift-migration-advisor/offline-analyzer-sdk";
+import { createNextState } from "@reduxjs/toolkit";
 import { describe, expect, it } from "vitest";
 import {
   adjustInventoryForMigrationExcludedChange,
@@ -66,6 +67,43 @@ const vm: VirtualMachineWithExclusion = {
 };
 
 describe("adjustInventoryForMigrationExcludedChange", () => {
+  it.each([
+    { action: "exclude", excluded: true, currentExcluded: false },
+    { action: "include", excluded: false, currentExcluded: true },
+  ])(
+    "preserves inventory dates during the optimistic $action update",
+    ({ excluded, currentExcluded }) => {
+      const createdAt = new Date("2026-12-01T10:00:00.000Z");
+      const collectionTime = new Date("2026-11-30T09:00:00.000Z");
+      const inventory: Inventory = {
+        ...baseInventory,
+        created_at: createdAt,
+        collection_time: collectionTime,
+      };
+
+      const updated = createNextState(inventory, (draft) =>
+        adjustInventoryForMigrationExcludedChange(
+          draft as Inventory,
+          [vm.id],
+          excluded,
+          [{ ...vm, migrationExcluded: currentExcluded }],
+        ),
+      );
+
+      expect(updated.created_at).toBeInstanceOf(Date);
+      expect(updated.collection_time).toBeInstanceOf(Date);
+      expect(updated.created_at).toEqual(createdAt);
+      expect(updated.collection_time).toEqual(collectionTime);
+      const updatedCollectionTime = updated.collection_time;
+      expect(updatedCollectionTime).toBeInstanceOf(Date);
+      if (updatedCollectionTime instanceof Date) {
+        expect(() =>
+          new Intl.DateTimeFormat("en-US").format(updatedCollectionTime),
+        ).not.toThrow();
+      }
+    },
+  );
+
   it("decrements VM totals when excluding from reports", () => {
     const updated = adjustInventoryForMigrationExcludedChange(
       baseInventory,
