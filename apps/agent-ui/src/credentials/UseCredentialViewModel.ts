@@ -45,7 +45,7 @@ export const useLoginViewModel = (
   const goToReport = useCallback((): void => {
     dispatch(dismissCollectError());
     dispatch(agentApiSlice.util.invalidateTags(["Collections", "AgentStatus"]));
-    navigate("/report");
+    navigate("/report", { replace: true });
   }, [dispatch, navigate]);
   const [version, setVersion] = useState<string | undefined>(undefined);
   const [isCollecting, setIsCollecting] = useState<boolean>(false);

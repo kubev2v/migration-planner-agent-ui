@@ -1,7 +1,7 @@
 import type { VirtualMachine } from "@openshift-migration-advisor/offline-analyzer-sdk";
 import { Alert, Button } from "@patternfly/react-core";
 import type React from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { DefaultApiInterface } from "../../../../api/agentApi";
 import { agentApiSlice } from "../../../../store/api/agentApiSlice";
@@ -85,7 +85,7 @@ export const VirtualMachinesView: React.FC<VirtualMachinesViewProps> = ({
   const dispatch = useAppDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
   const variant = groupContext ? "groups" : "overview";
-  const [selectedVMId, setSelectedVMId] = useState<string | null>(null);
+  const selectedVMId = searchParams.get("vmId");
   const [selectedVMs, setSelectedVMs] = useState<Set<string>>(new Set());
 
   // --- Cache invalidation helpers ------------------------------------------
@@ -109,14 +109,7 @@ export const VirtualMachinesView: React.FC<VirtualMachinesViewProps> = ({
   const [setVMExclusion] = useSetVMExclusionMutation();
   const [updateVMLabels] = useUpdateVMLabelsMutation();
 
-  const vmIdParam = searchParams.get("vmId");
   const vmSectionParam = searchParams.get("vmSection");
-
-  useEffect(() => {
-    if (vmIdParam) {
-      setSelectedVMId(vmIdParam);
-    }
-  }, [vmIdParam]);
 
   // Labels state
   const [isAddLabelsModalOpen, setIsAddLabelsModalOpen] = useState(false);
@@ -271,15 +264,12 @@ export const VirtualMachinesView: React.FC<VirtualMachinesViewProps> = ({
   );
 
   const handleVMClick = (vmId: string) => {
-    setSelectedVMId(vmId);
-    setSearchParams(buildVmDetailUrl(searchParams, vmId), { replace: true });
+    setSearchParams(buildVmDetailUrl(searchParams, vmId));
   };
 
   const handleVMIssuesClick = (vmId: string) => {
-    setSelectedVMId(vmId);
     setSearchParams(
       buildVmDetailUrl(searchParams, vmId, { section: "issues" }),
-      { replace: true },
     );
   };
 
@@ -293,7 +283,6 @@ export const VirtualMachinesView: React.FC<VirtualMachinesViewProps> = ({
   }, [searchParams, setSearchParams]);
 
   const handleBack = () => {
-    setSelectedVMId(null);
     if (searchParams.has("vmId") || searchParams.has("vmSection")) {
       const newParams = new URLSearchParams(searchParams);
       newParams.delete("vmId");

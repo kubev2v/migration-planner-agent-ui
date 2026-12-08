@@ -63,7 +63,7 @@ export const RVToolsUploadPage: React.FC = () => {
         "Collections",
       ]),
     );
-    navigate("/report");
+    navigate("/report", { replace: true });
   }, [dispatch, navigate]);
 
   const [files, setFiles] = useState<File[]>([]);
