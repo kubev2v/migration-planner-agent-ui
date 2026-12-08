@@ -158,6 +158,7 @@ export function toBulkChartCaptureSources(
           if (cyclesViews && chart.setExportView) {
             await chart.setExportView(view.id);
           }
+          await waitForChartExportPaint();
           return await capture(chart.element);
         } finally {
           restore?.();

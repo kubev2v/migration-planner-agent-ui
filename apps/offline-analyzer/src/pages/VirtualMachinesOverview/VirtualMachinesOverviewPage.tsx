@@ -1,5 +1,6 @@
 import {
   ChartExportProvider,
+  InventoryDetailsPanel,
   type RecommendationToolId,
   ReportCollectionMetadata,
 } from "@openshift-migration-advisor/shared-components";
@@ -65,6 +66,7 @@ import { Header } from "./Header";
 import { getInventoryAggregateView } from "./inventoryParsing";
 import { OverviewReportHeader, ReportPageHeader } from "./ReportPageHeader";
 import {
+  buildInventoryDetailsTabUrl,
   buildOverviewTabUrl,
   buildRecommendationsTabUrl,
   buildVmsTabUrl,
@@ -111,6 +113,7 @@ export const ReportContainer: React.FC = () => {
   const [vmsSortFields, setVmsSortFields] = useState<string[]>([]);
 
   const overviewTabRef = useRef<HTMLElement>(null);
+  const inventoryTabRef = useRef<HTMLElement>(null);
   const vmsTabRef = useRef<HTMLElement>(null);
   const recommendationsTabRef = useRef<HTMLElement>(null);
 
@@ -390,7 +393,9 @@ export const ReportContainer: React.FC = () => {
     tabIndex: string | number,
   ) => {
     let newParams: URLSearchParams;
-    if (tabIndex === REPORT_TAB.vms) {
+    if (tabIndex === REPORT_TAB.inventoryDetails) {
+      newParams = buildInventoryDetailsTabUrl(searchParams);
+    } else if (tabIndex === REPORT_TAB.vms) {
       newParams = buildVmsTabUrl(searchParams);
       setVmsPage(1);
     } else if (tabIndex === REPORT_TAB.recommendations) {
@@ -569,6 +574,12 @@ export const ReportContainer: React.FC = () => {
               tabContentRef={overviewTabRef}
             />
             <Tab
+              eventKey={REPORT_TAB.inventoryDetails}
+              title={<TabTitleText>Inventory details</TabTitleText>}
+              tabContentId="report-tab-inventory-details"
+              tabContentRef={inventoryTabRef}
+            />
+            <Tab
               eventKey={REPORT_TAB.vms}
               title={<TabTitleText>Virtual Machines</TabTitleText>}
               tabContentId="report-tab-vms"
@@ -598,12 +609,46 @@ export const ReportContainer: React.FC = () => {
                   ramGB={clusterView.ramGB}
                   vms={clusterView.viewVms}
                   clusters={clusterView.viewClusters}
-                  vcenterVersion={inventory?.vcenter_version}
-                  vcenterId={inventory?.vcenter_id}
                   isAggregateView={clusterView.isAggregateView}
                   clusterFound={clusterView.clusterFound}
                   onConcernClick={handleConcernClick}
                   onNavigateToVMFilters={handleNavigateToVMFilters}
+                />
+              ) : (
+                <AppEmptyState
+                  titleText={
+                    clusterView.isAggregateView
+                      ? "This assessment does not have report data yet"
+                      : "No data is available for the selected cluster"
+                  }
+                  body={
+                    clusterView.isAggregateView
+                      ? "Report data will appear here once inventory collection is complete."
+                      : "Select a different cluster or check that inventory data has been collected."
+                  }
+                  icon={InboxIcon}
+                  bullseyeStyle={{ minHeight: "240px" }}
+                />
+              )}
+            </TabContentBody>
+          </TabContent>
+
+          <TabContent
+            eventKey={REPORT_TAB.inventoryDetails}
+            id="report-tab-inventory-details"
+            ref={inventoryTabRef}
+            hidden={activeTab !== REPORT_TAB.inventoryDetails}
+          >
+            <TabContentBody hasPadding>
+              {clusterView.viewInfra && clusterView.viewVms ? (
+                <InventoryDetailsPanel
+                  key={`inventory-${clusterView.selectionId}`}
+                  infra={clusterView.viewInfra}
+                  clusters={clusterView.viewClusters}
+                  vcenterVersion={inventory?.vcenter_version}
+                  vcenterId={inventory?.vcenter_id}
+                  isAggregateView={clusterView.isAggregateView}
+                  clusterFound={clusterView.clusterFound}
                 />
               ) : (
                 <AppEmptyState

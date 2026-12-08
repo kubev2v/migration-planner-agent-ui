@@ -39,6 +39,12 @@ describe("resolveReportTab", () => {
       REPORT_TAB.overview,
     );
   });
+
+  it("returns the inventory details tab from the URL", () => {
+    expect(
+      resolveReportTab(new URLSearchParams("tab=inventory-details"), false),
+    ).toBe(REPORT_TAB.inventoryDetails);
+  });
 });
 
 describe("buildApplianceDetailUrl", () => {
