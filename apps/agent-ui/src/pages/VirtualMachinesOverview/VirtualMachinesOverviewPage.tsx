@@ -28,6 +28,7 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { getAgentApiClient } from "../../api/agentApiClient";
+import { ApplianceVersionStatus } from "../../common/ApplianceVersionStatus";
 import { AppEmptyState } from "../../common/components/index";
 import { DiscoveryStatus } from "../../common/DiscoveryStatus";
 import { useListCollectionsQuery } from "../../store/api/comparisonEndpoints";
@@ -536,6 +537,10 @@ export const ReportContainer: React.FC = () => {
 
           <StackItem>
             <DiscoveryStatus />
+          </StackItem>
+
+          <StackItem>
+            <ApplianceVersionStatus />
           </StackItem>
 
           <StackItem>

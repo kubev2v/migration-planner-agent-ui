@@ -12,6 +12,8 @@ import {
   type CredentialsApiInterface,
   GroupsApi,
   type GroupsApiInterface,
+  ImageUpgradeApi,
+  type ImageUpgradeApiInterface,
   InspectorApi,
   type InspectorApiInterface,
   InventoriesApi,
@@ -34,6 +36,7 @@ export type DefaultApiInterface = AgentApiInterface &
   CollectorApiInterface &
   CredentialsApiInterface &
   GroupsApiInterface &
+  ImageUpgradeApiInterface &
   InspectorApiInterface &
   InventoriesApiInterface &
   RightsizingApiInterface &
@@ -74,6 +77,7 @@ export function createAgentApi(configuration: Configuration): AgentApiClient {
     bindApiMethods(new CollectorApi(configuration)),
     bindApiMethods(new CredentialsApi(configuration)),
     bindApiMethods(new GroupsApi(configuration)),
+    bindApiMethods(new ImageUpgradeApi(configuration)),
     bindApiMethods(new InspectorApi(configuration)),
     bindApiMethods(new InventoriesApi(configuration)),
     bindApiMethods(new RightsizingApi(configuration)),

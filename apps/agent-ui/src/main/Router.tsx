@@ -79,6 +79,15 @@ export const router = createBrowserRouter(
           },
         },
         {
+          path: "software-updates",
+          lazy: async () => {
+            const { SoftwareUpdatesPage } = await import(
+              "../pages/SoftwareUpdates/SoftwareUpdatesPage.tsx"
+            );
+            return { Component: SoftwareUpdatesPage };
+          },
+        },
+        {
           path: "appliance-rules/create",
           lazy: async () => {
             const { CreateApplianceRulePage } = await import(

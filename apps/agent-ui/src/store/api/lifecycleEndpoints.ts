@@ -66,6 +66,14 @@ export const lifecycleEndpoints = agentApiSlice.injectEndpoints({
       invalidatesTags: ["CollectorStatus"],
     }),
 
+    postImageUpgrade: build.mutation<void, { file: Blob }>({
+      query:
+        ({ file }) =>
+        (sdk) =>
+          sdk.postImageUpgrade({ file }),
+      invalidatesTags: ["AgentStatus"],
+    }),
+
     putInspectorVddk: build.mutation<VddkProperties, { file: Blob }>({
       query:
         ({ file }) =>
@@ -120,6 +128,7 @@ export const {
   useSetAgentModeMutation,
   useStartCollectorMutation,
   useStopCollectorMutation,
+  usePostImageUpgradeMutation,
   usePutInspectorVddkMutation,
   useStartInspectionMutation,
   useStopInspectionMutation,
