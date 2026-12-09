@@ -33,6 +33,37 @@ export function isUpdateAvailableForConnectedAppliance(
   return getLatestAvailableVersion(agentStatus.imageUpgradeStatus) !== null;
 }
 
+/** Whether the offered image can be applied in place on this appliance version. */
+export function isInPlaceUpdateSupported(
+  imageUpgradeStatus: ImageUpgradeStatus | undefined,
+): boolean {
+  const latest = imageUpgradeStatus?.latest;
+  if (!latest?.updateAvailable) {
+    return true;
+  }
+  return latest.meetsMinimumVersion !== false;
+}
+
+export function canStartConnectedInPlaceUpgrade(
+  imageUpgradeStatus: ImageUpgradeStatus | undefined,
+): boolean {
+  return (
+    getLatestAvailableVersion(imageUpgradeStatus) !== null &&
+    isInPlaceUpdateSupported(imageUpgradeStatus)
+  );
+}
+
+export function isImageUpgradeTransferInProgress(
+  imageUpgradeStatus: ImageUpgradeStatus | undefined,
+): boolean {
+  const state = imageUpgradeStatus?.upload.state;
+  return (
+    state === ImageUploadStatusStateEnum.Downloading ||
+    state === ImageUploadStatusStateEnum.Uploading ||
+    state === ImageUploadStatusStateEnum.Validating
+  );
+}
+
 const APPLIANCE_IMAGE_EXTENSIONS = [".ova", ".tar", ".tar.gz", ".tgz"] as const;
 
 export function isValidApplianceImageFile(file: File): boolean {

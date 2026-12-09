@@ -76,6 +76,7 @@ import {
 import type { VMTableFilterOptions } from "./components/VirtualMachinesTab/vmTableTypes";
 import { Header } from "./Header";
 import { getInventoryAggregateView } from "./inventoryParsing";
+import { OverviewUpdateAvailableAlert } from "./OverviewUpdateAvailableAlert";
 import { OverviewReportHeader, ReportPageHeader } from "./ReportPageHeader";
 import {
   buildAppliancesTabUrl,
@@ -575,6 +576,10 @@ export const ReportContainer: React.FC = () => {
 
           <StackItem>
             <ApplianceVersionStatus />
+          </StackItem>
+
+          <StackItem>
+            <OverviewUpdateAvailableAlert />
           </StackItem>
 
           <StackItem>

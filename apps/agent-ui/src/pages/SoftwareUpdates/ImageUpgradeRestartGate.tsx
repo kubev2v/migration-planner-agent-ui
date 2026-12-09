@@ -44,9 +44,11 @@ export const ImageUpgradeRestartGate: React.FC<
       clearImageUpgradePending();
       notifyImageUpgradePendingChanged();
       dispatch(imageUpgradeSucceeded(version));
-      navigate("/report/vms-overview", { replace: true });
+      navigate(pending.successPath ?? "/report/vms-overview", {
+        replace: true,
+      });
     },
-    [dispatch, navigate],
+    [dispatch, navigate, pending.successPath],
   );
 
   const finishFailure = useCallback(() => {
@@ -76,7 +78,12 @@ export const ImageUpgradeRestartGate: React.FC<
     agentStatus?.imageUpgradeStatus,
   );
 
-  return <UpdatingApplianceScreen targetVersionLabel={targetVersionLabel} />;
+  return (
+    <UpdatingApplianceScreen
+      targetVersionLabel={targetVersionLabel}
+      variant={pending.successPath ? "connected" : "disconnected"}
+    />
+  );
 };
 
 ImageUpgradeRestartGate.displayName = "ImageUpgradeRestartGate";

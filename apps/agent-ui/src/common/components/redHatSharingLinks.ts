@@ -6,3 +6,7 @@ export const RED_HAT_HYBRID_CLOUD_CONSOLE_URL =
 
 export const MIGRATION_ADVISOR_CONSOLE_URL =
   "https://console.redhat.com/openshift/migration-assessment/environments/";
+
+/** Migration Advisor appliance release notes (opens in a new tab). */
+export const MIGRATION_ADVISOR_RELEASE_NOTES_URL =
+  "https://docs.redhat.com/en/documentation/red_hat_openshift_migration_advisor_for_migration_planner/1.0/html/release_notes/index";

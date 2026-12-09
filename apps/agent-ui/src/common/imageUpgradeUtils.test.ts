@@ -1,10 +1,12 @@
 import type { ImageUpgradeStatus } from "@openshift-migration-advisor/agent-sdk";
 import { describe, expect, it } from "vitest";
 import {
+  canStartConnectedInPlaceUpgrade,
   didImageUpgradeApply,
   didImageUpgradeFail,
   getLatestAvailableVersion,
   guessVersionFromImageFilename,
+  isInPlaceUpdateSupported,
   isValidApplianceImageFile,
 } from "./imageUpgradeUtils";
 
@@ -75,6 +77,20 @@ describe("imageUpgradeUtils", () => {
         }),
       ),
     ).toBeNull();
+  });
+
+  it("treats new-ova-required as not in-place upgradable", () => {
+    const status = baseStatus({
+      latest: {
+        updateAvailable: true,
+        latestVersion: "2.0.0",
+        meetsMinimumVersion: false,
+        reason: "new-ova-required",
+      },
+    });
+    expect(isInPlaceUpdateSupported(status)).toBe(false);
+    expect(canStartConnectedInPlaceUpgrade(status)).toBe(false);
+    expect(getLatestAvailableVersion(status)).toBe("2.0.0");
   });
 
   it("detects applied and failed host upgrade results", () => {

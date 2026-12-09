@@ -6,7 +6,10 @@ import type {
   StartInspectionRequest,
   VddkProperties,
 } from "@openshift-migration-advisor/agent-sdk";
+import { postConnectedImageUpgradeOrThrow } from "../../api/postConnectedImageUpgrade";
 import { agentApiSlice } from "./agentApiSlice";
+
+export type PostImageUpgradeArg = { file: Blob } | undefined;
 
 /** Argument for the inspector status read (VDDK metadata is opt-in). */
 interface GetInspectorStatusArg {
@@ -66,11 +69,14 @@ export const lifecycleEndpoints = agentApiSlice.injectEndpoints({
       invalidatesTags: ["CollectorStatus"],
     }),
 
-    postImageUpgrade: build.mutation<void, { file: Blob }>({
-      query:
-        ({ file }) =>
-        (sdk) =>
-          sdk.postImageUpgrade({ file }),
+    postImageUpgrade: build.mutation<void, PostImageUpgradeArg>({
+      query: (arg) => async (sdk) => {
+        if (arg && "file" in arg) {
+          await sdk.postImageUpgrade({ file: arg.file });
+          return;
+        }
+        await postConnectedImageUpgradeOrThrow();
+      },
       invalidatesTags: ["AgentStatus"],
     }),
 
