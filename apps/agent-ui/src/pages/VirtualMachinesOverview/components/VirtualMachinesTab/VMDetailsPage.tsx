@@ -1,4 +1,5 @@
 import type { VirtualMachineIssue } from "@openshift-migration-advisor/agent-sdk";
+import { NetworkAdaptersInventoryDetails } from "@openshift-migration-advisor/shared-components";
 import {
   Alert,
   Breadcrumb,
@@ -32,7 +33,6 @@ import {
   ExclamationCircleIcon,
   ExclamationTriangleIcon,
   InfoCircleIcon,
-  NetworkIcon,
   OutlinedHddIcon,
   ResourcesFullIcon,
   StorageDomainIcon,
@@ -761,49 +761,8 @@ export const VMDetailsPage: React.FC<VMDetailsPageProps> = ({
             </Grid>
           </GridItem>
 
-          {/* Network (full width) */}
           <GridItem span={12}>
-            <Card>
-              <CardTitle>
-                <NetworkIcon /> Network
-              </CardTitle>
-              <CardBody>
-                {(vm.nics?.length ?? 0) === 0 ? (
-                  <span
-                    style={{
-                      color: "var(--pf-t--global--text--color--subtle)",
-                    }}
-                  >
-                    No network adapters
-                  </span>
-                ) : (
-                  <Table
-                    aria-label="NICs table"
-                    variant="compact"
-                    borders={false}
-                  >
-                    <Thead>
-                      <Tr>
-                        <Th>Network</Th>
-                        <Th>MAC</Th>
-                        <Th>IPv4 Address</Th>
-                        <Th>IPv6 Address</Th>
-                      </Tr>
-                    </Thead>
-                    <Tbody>
-                      {(vm.nics ?? []).map((nic) => (
-                        <Tr key={nic.mac || `nic-${nic.index}`}>
-                          <Td>{nic.network || "—"}</Td>
-                          <Td>{nic.mac || "—"}</Td>
-                          <Td>—</Td>
-                          <Td>—</Td>
-                        </Tr>
-                      ))}
-                    </Tbody>
-                  </Table>
-                )}
-              </CardBody>
-            </Card>
+            <NetworkAdaptersInventoryDetails adapters={vm?.nics} />
           </GridItem>
 
           {/* Storage (last row full width) */}

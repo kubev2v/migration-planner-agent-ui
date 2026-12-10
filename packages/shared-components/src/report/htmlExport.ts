@@ -1,10 +1,5 @@
 import { type ChartCaptureSource, releaseCanvas } from "./chartExport.js";
 
-export interface HtmlReportImage {
-  name: string;
-  dataUrl: string;
-}
-
 export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -12,6 +7,11 @@ export function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+export interface HtmlReportImage {
+  name: string;
+  dataUrl: string;
 }
 
 export function buildHtmlReport(
@@ -23,7 +23,7 @@ export function buildHtmlReport(
     .map(
       (image) => `
     <section>
-      <h2>${escapeHtml(image.name)}</h2>
+      <h3>${escapeHtml(image.name)}</h3>
       <img src="${image.dataUrl}" alt="${escapeHtml(image.name)}" />
     </section>`,
     )
@@ -43,7 +43,7 @@ export function buildHtmlReport(
       color: #151515;
     }
     h1 { font-size: 28px; margin-bottom: 8px; }
-    h2 { font-size: 18px; margin: 32px 0 12px; }
+    h3 { font-size: 16px; margin: 24px 0 12px; }
     .meta { color: #6a6e73; margin-bottom: 24px; }
     img {
       width: 100%;

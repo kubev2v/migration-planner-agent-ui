@@ -1,6 +1,7 @@
 import {
   ChartExportProvider,
-  InventoryDetailsPanel,
+  InventoryDetailsView,
+  NetworkingInventoryDetails,
   type RecommendationToolId,
   ReportCollectionMetadata,
 } from "@openshift-migration-advisor/shared-components";
@@ -113,7 +114,7 @@ export const ReportContainer: React.FC = () => {
   const [vmsSortFields, setVmsSortFields] = useState<string[]>([]);
 
   const overviewTabRef = useRef<HTMLElement>(null);
-  const inventoryTabRef = useRef<HTMLElement>(null);
+  const inventoryDetailsTabRef = useRef<HTMLElement>(null);
   const vmsTabRef = useRef<HTMLElement>(null);
   const recommendationsTabRef = useRef<HTMLElement>(null);
 
@@ -364,6 +365,10 @@ export const ReportContainer: React.FC = () => {
     clusters: aggregateView.clusters,
     selectedClusterId,
   });
+  const inventoryScopeLabel =
+    clusterView.selectionId === "all"
+      ? "Entire environment"
+      : clusterView.selectionLabel;
   const { totalVMs, totalClusters } = getFleetHeaderCounts(aggregateView);
 
   const clusterSelectDisabled = clusterView.clusterOptions.length <= 1;
@@ -577,7 +582,7 @@ export const ReportContainer: React.FC = () => {
               eventKey={REPORT_TAB.inventoryDetails}
               title={<TabTitleText>Inventory details</TabTitleText>}
               tabContentId="report-tab-inventory-details"
-              tabContentRef={inventoryTabRef}
+              tabContentRef={inventoryDetailsTabRef}
             />
             <Tab
               eventKey={REPORT_TAB.vms}
@@ -636,36 +641,34 @@ export const ReportContainer: React.FC = () => {
           <TabContent
             eventKey={REPORT_TAB.inventoryDetails}
             id="report-tab-inventory-details"
-            ref={inventoryTabRef}
+            ref={inventoryDetailsTabRef}
             hidden={activeTab !== REPORT_TAB.inventoryDetails}
           >
             <TabContentBody hasPadding>
-              {clusterView.viewInfra && clusterView.viewVms ? (
-                <InventoryDetailsPanel
-                  key={`inventory-${clusterView.selectionId}`}
-                  infra={clusterView.viewInfra}
-                  clusters={clusterView.viewClusters}
-                  vcenterVersion={inventory?.vcenter_version}
-                  vcenterId={inventory?.vcenter_id}
-                  isAggregateView={clusterView.isAggregateView}
-                  clusterFound={clusterView.clusterFound}
-                />
-              ) : (
-                <AppEmptyState
-                  titleText={
-                    clusterView.isAggregateView
-                      ? "This assessment does not have report data yet"
-                      : "No data is available for the selected cluster"
-                  }
-                  body={
-                    clusterView.isAggregateView
-                      ? "Report data will appear here once inventory collection is complete."
-                      : "Select a different cluster or check that inventory data has been collected."
-                  }
-                  icon={InboxIcon}
-                  bullseyeStyle={{ minHeight: "240px" }}
-                />
-              )}
+              <InventoryDetailsView>
+                {clusterView.viewInfra ? (
+                  <NetworkingInventoryDetails
+                    key={`inventory-networking-${clusterView.selectionId}`}
+                    networks={clusterView.viewInfra.networks}
+                    scopeLabel={inventoryScopeLabel}
+                  />
+                ) : (
+                  <AppEmptyState
+                    titleText={
+                      clusterView.isAggregateView
+                        ? "Network inventory is not available yet"
+                        : "No network data for the selected cluster"
+                    }
+                    body={
+                      clusterView.isAggregateView
+                        ? "Network inventory will appear here once collection completes."
+                        : "Select a different cluster or verify that network data was collected."
+                    }
+                    icon={InboxIcon}
+                    bullseyeStyle={{ minHeight: "240px" }}
+                  />
+                )}
+              </InventoryDetailsView>
             </TabContentBody>
           </TabContent>
 

@@ -129,6 +129,10 @@ export {
   InventoryDetailsPanel,
   type InventoryDetailsPanelProps,
 } from "./InventoryDetailsPanel.js";
+export {
+  InventoryDetailsView,
+  type InventoryDetailsViewProps,
+} from "./InventoryDetailsView.js";
 export { InventoryReportCardTitle } from "./InventoryReportCardTitle.js";
 export type {
   ClusterDetailRow,
@@ -155,14 +159,6 @@ export {
   visibleNetworks,
   vsanStatus,
 } from "./infrastructureSummaryModel.js";
-export {
-  buildInventoryPdfTocEntries,
-  INVENTORY_DETAIL_CHART_IDS,
-  INVENTORY_DETAILS_PDF_SECTION_TITLE,
-  isInventoryDetailChartId,
-  type PdfTocEntry,
-  sortChartsForPdfExport,
-} from "./inventoryExportSection.js";
 export {
   inventoryTableScroll,
   tableFullWidthStyle,
@@ -309,6 +305,14 @@ export type {
   RecommendationToolId,
 } from "./migration-recommendations/types.js";
 export {
+  NetworkAdaptersInventoryDetails,
+  type NetworkAdaptersInventoryDetailsProps,
+} from "./NetworkAdaptersInventoryDetails.js";
+export {
+  NetworkingInventoryDetails,
+  type NetworkingInventoryDetailsProps,
+} from "./NetworkingInventoryDetails.js";
+export {
   type NetworkInfraLike,
   type NetworkLike,
   NetworkOverview,
@@ -316,6 +320,24 @@ export {
   type NicCountHistogram,
   type NicCountSummary,
 } from "./NetworkOverview.js";
+export {
+  buildNetworkAdaptersInventoryTableRows,
+  filterNetworkAdapterRowsBySearch,
+  formatAdapterText,
+  formatAdapterVlan,
+  formatAddressList,
+  type InventoryNetworkAdapterLike,
+  NETWORK_ADAPTER_NOT_REPORTED,
+  NETWORK_ADAPTER_VLAN_UNKNOWN,
+  type NetworkAdaptersInventoryTableRow,
+} from "./networkAdaptersInventoryModel.js";
+export {
+  buildNetworkingInventorySummary,
+  buildNetworkingInventoryTableRows,
+  type InventoryNetworkRowLike,
+  type NetworkingInventorySummary,
+  type NetworkingInventoryTableRow,
+} from "./networkingInventoryModel.js";
 export { OSBarChart, OSDistribution } from "./OSDistribution.js";
 export { OsSupportTiersHelpPopover } from "./OsSupportTiersHelpPopover.js";
 export { OsUpgradeNotice } from "./OsUpgradeNotice.js";
