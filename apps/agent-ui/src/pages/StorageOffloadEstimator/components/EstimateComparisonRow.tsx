@@ -206,7 +206,7 @@ export const EstimateComparisonRow: React.FC<EstimateComparisonRowProps> = ({
           </Flex>
         </Td>
       </Tr>
-      {liveStatus?.state === "error" && liveStatus.error && (
+      {!isCancelled && liveStatus?.state === "error" && liveStatus.error && (
         <Tr>
           <Td colSpan={15}>
             <Alert variant="danger" title={liveStatus.error} isInline />
