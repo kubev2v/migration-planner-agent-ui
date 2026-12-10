@@ -1,4 +1,5 @@
 import type { VirtualMachine } from "@openshift-migration-advisor/agent-sdk";
+import type { ColumnManagementModalColumn } from "@patternfly/react-component-groups/dist/dynamic/ColumnManagementModal";
 import type { ThProps } from "@patternfly/react-table";
 import {
   type Dispatch,
@@ -121,8 +122,8 @@ export function useVMTableLogic({
   const [userSelectedColumns, setUserSelectedColumns] = useLocalStorage<
     ColumnKey[]
   >(VISIBLE_COLUMNS_KEY, DEFAULT_VISIBLE_COLUMNS, VISIBLE_COLUMNS_VERSION);
-
-  const [isColumnSelectOpen, setIsColumnSelectOpen] = useState(false);
+  const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
+  const defaultColumnsKeys = VM_TABLE_VARIANT_UI[variant].defaultColumnsKeys;
 
   const visibleColumns = useMemo(
     () =>
@@ -146,6 +147,40 @@ export function useVMTableLogic({
       );
     },
     [setUserSelectedColumns],
+  );
+
+  const columnManagementData = useMemo(
+    (): ColumnManagementModalColumn[] =>
+      defaultColumnsKeys.map((key) => ({
+        key,
+        title: Columns[key],
+        isShownByDefault: DEFAULT_VISIBLE_COLUMNS.includes(key),
+        isShown: isColumnVisible(key),
+        isUntoggleable: MANDATORY_COLUMNS.includes(key),
+      })),
+    [defaultColumnsKeys, isColumnVisible],
+  );
+
+  const handleApplyColumns = useCallback(
+    (newColumns: ColumnManagementModalColumn[]) => {
+      const selectedKeys = new Set(
+        newColumns
+          .filter((column) => column.isShown)
+          .map((column) => column.key as ColumnKey),
+      );
+
+      for (const key of defaultColumnsKeys) {
+        if (
+          !MANDATORY_COLUMNS.includes(key) &&
+          selectedKeys.has(key) !== visibleColumns.includes(key)
+        ) {
+          toggleColumn(key);
+        }
+      }
+
+      setIsColumnModalOpen(false);
+    },
+    [defaultColumnsKeys, toggleColumn, visibleColumns],
   );
 
   // Search state
@@ -861,8 +896,10 @@ export function useVMTableLogic({
   return {
     page,
     pageSize,
-    isColumnSelectOpen,
-    setIsColumnSelectOpen,
+    isColumnModalOpen,
+    setIsColumnModalOpen,
+    columnManagementData,
+    handleApplyColumns,
     visibleColumns,
     isColumnVisible,
     toggleColumn,
