@@ -1,13 +1,20 @@
-/** Tab indices for report overview pages (Assessment / Inventory / VMs / Applications / Appliances). */
+import type { RecommendationToolId } from "@openshift-migration-advisor/shared-components";
+
+import { ENABLED_RECOMMENDATION_TOOL_IDS } from "../MigrationRecommendations/enabledRecommendationTools";
+
+/** Tab indices for report overview pages (Assessment / Inventory / VMs / Applications / Appliances / Recommendations). */
 export const REPORT_TAB = {
   overview: 0,
   inventoryDetails: 1,
   vms: 2,
   applications: 3,
   appliances: 4,
+  recommendations: 5,
 } as const;
 
 export type ReportTabIndex = (typeof REPORT_TAB)[keyof typeof REPORT_TAB];
+
+export const RECOMMENDATION_TOOL_PARAM = "recommendationTool";
 
 /**
  * Page-level vSphere cluster scope (header dropdown).
@@ -75,6 +82,9 @@ export function reportTabFromParam(tabParam: string | null): ReportTabIndex {
   if (tabParam === "appliances") {
     return REPORT_TAB.appliances;
   }
+  if (tabParam === "recommendations") {
+    return REPORT_TAB.recommendations;
+  }
   if (tabParam === "overview") {
     return REPORT_TAB.overview;
   }
@@ -99,6 +109,9 @@ export function resolveReportTab(
   if (tabParam === "appliances") {
     return REPORT_TAB.appliances;
   }
+  if (tabParam === "recommendations") {
+    return REPORT_TAB.recommendations;
+  }
   if (tabParam === "overview") {
     return REPORT_TAB.overview;
   }
@@ -121,7 +134,34 @@ function reportTabToParam(tabIndex: string | number): string {
   if (tabIndex === REPORT_TAB.appliances) {
     return "appliances";
   }
+  if (tabIndex === REPORT_TAB.recommendations) {
+    return "recommendations";
+  }
   return "overview";
+}
+
+export function getRecommendationToolParam(
+  searchParams: URLSearchParams,
+): RecommendationToolId | null {
+  const value = searchParams.get(RECOMMENDATION_TOOL_PARAM);
+  if (
+    !value ||
+    !ENABLED_RECOMMENDATION_TOOL_IDS.includes(value as RecommendationToolId)
+  ) {
+    return null;
+  }
+  return value as RecommendationToolId;
+}
+
+export function setRecommendationToolParam(
+  params: URLSearchParams,
+  toolId: RecommendationToolId,
+): void {
+  params.set(RECOMMENDATION_TOOL_PARAM, toolId);
+}
+
+export function clearRecommendationToolParam(params: URLSearchParams): void {
+  params.delete(RECOMMENDATION_TOOL_PARAM);
 }
 
 /** Removes VM-table filter query params (not tab or vmId). */
@@ -181,6 +221,7 @@ export function buildApplicationsTabUrl(
   params.delete("vmId");
   params.delete("appliance");
   setTabParam(params, REPORT_TAB.applications);
+  clearRecommendationToolParam(params);
   return params;
 }
 
@@ -193,6 +234,7 @@ export function buildAppliancesTabUrl(
   params.delete("vmId");
   params.delete("application");
   setTabParam(params, REPORT_TAB.appliances);
+  clearRecommendationToolParam(params);
   return params;
 }
 
@@ -226,6 +268,7 @@ export function buildVmsTabUrl(searchParams: URLSearchParams): URLSearchParams {
   const params = new URLSearchParams(searchParams);
   params.delete("vmId");
   setTabParam(params, REPORT_TAB.vms);
+  clearRecommendationToolParam(params);
   return params;
 }
 
@@ -235,6 +278,7 @@ export function buildOverviewTabUrl(
   const params = new URLSearchParams(searchParams);
   params.delete("vmId");
   setTabParam(params, REPORT_TAB.overview);
+  clearRecommendationToolParam(params);
   return params;
 }
 
@@ -246,5 +290,15 @@ export function buildInventoryDetailsTabUrl(
   params.delete("application");
   params.delete("appliance");
   setTabParam(params, REPORT_TAB.inventoryDetails);
+  clearRecommendationToolParam(params);
+  return params;
+}
+
+export function buildRecommendationsTabUrl(
+  searchParams: URLSearchParams,
+): URLSearchParams {
+  const params = new URLSearchParams(searchParams);
+  params.delete("vmId");
+  setTabParam(params, REPORT_TAB.recommendations);
   return params;
 }

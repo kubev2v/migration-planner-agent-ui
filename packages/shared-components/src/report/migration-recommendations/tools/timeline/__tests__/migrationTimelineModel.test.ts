@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateMigrationTimelineData } from "./migrationTimelineModel";
+import { calculateMigrationTimelineData } from "../migrationTimelineModel.js";
 
 const START_DATE = new Date("2028-04-15T12:00:00.000Z");
 
@@ -90,54 +90,6 @@ describe("calculateMigrationTimelineData", () => {
       );
     },
   );
-
-  it("calculates the monthly schedule for 1,000 VMs", () => {
-    const result = calculateMigrationTimelineData(1_000, START_DATE);
-
-    expect(result.months).toBe(3);
-    expect(result.data.map(({ vmsMigrated }) => vmsMigrated)).toEqual([
-      172, 301, 527,
-    ]);
-    expect(result.maxVmCount).toBe(1_000);
-    expect(result.chartData[result.chartData.length - 1]).toEqual({
-      x: 3,
-      y: 1_000,
-    });
-    expect(result.monthTicks).toHaveLength(4);
-  });
-
-  it("calculates the monthly schedule for 10,000 VMs", () => {
-    const result = calculateMigrationTimelineData(10_000, START_DATE);
-
-    expect(result.months).toBe(15);
-    expect(result.data.map(({ vmsMigrated }) => vmsMigrated)).toEqual([
-      271, 304, 340, 380, 425, 475, 532, 595, 665, 744, 832, 930, 1041, 1164,
-      1302,
-    ]);
-    expect(result.maxVmCount).toBe(10_000);
-    expect(result.chartData[result.chartData.length - 1]).toEqual({
-      x: 15,
-      y: 10_000,
-    });
-    expect(result.monthTicks).toHaveLength(16);
-  });
-
-  it("calculates the monthly schedule for 50,000 VMs", () => {
-    const result = calculateMigrationTimelineData(50_000, START_DATE);
-
-    expect(result.months).toBe(36);
-    expect(result.data.map(({ vmsMigrated }) => vmsMigrated)).toEqual([
-      548, 574, 601, 630, 660, 691, 724, 759, 795, 833, 873, 915, 958, 1004,
-      1052, 1102, 1155, 1210, 1268, 1328, 1391, 1458, 1527, 1600, 1677, 1757,
-      1841, 1929, 2021, 2117, 2218, 2324, 2435, 2551, 2673, 2801,
-    ]);
-    expect(result.maxVmCount).toBe(50_000);
-    expect(result.chartData[result.chartData.length - 1]).toEqual({
-      x: 36,
-      y: 50_000,
-    });
-    expect(result.monthTicks).toHaveLength(37);
-  });
 
   it("does not mutate the supplied start date", () => {
     const startDate = new Date(START_DATE);

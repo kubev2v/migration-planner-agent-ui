@@ -164,11 +164,22 @@ export {
   tableFullWidthStyle,
 } from "./inventoryReportStyles.js";
 export {
+  canCopyToClipboard,
+  copyToClipboard,
+} from "./migration-recommendations/clipboard.js";
+export {
   getRecommendationToolCards,
+  getRecommendationToolDescription,
   getRecommendationToolTitle,
   isRecommendationToolAvailable,
   RECOMMENDATION_TOOL_CARDS,
 } from "./migration-recommendations/constants.js";
+export { estimationFormToParams } from "./migration-recommendations/estimationFormParams.js";
+export { groupRecommendationFilterExpression } from "./migration-recommendations/filterExpressions.js";
+export {
+  MigrationRecommendationsPanel,
+  type MigrationRecommendationsPanelProps,
+} from "./migration-recommendations/MigrationRecommendationsPanel.js";
 export {
   MigrationRecommendationsView,
   type MigrationRecommendationsViewProps,
@@ -179,6 +190,17 @@ export {
   type RecommendationToolsLandingProps,
   toolCardStyle,
 } from "./migration-recommendations/RecommendationToolsLanding.js";
+export {
+  type RecommendationToolComponent,
+  RecommendationToolsRouter,
+  type RecommendationToolsRouterProps,
+} from "./migration-recommendations/RecommendationToolsRouter.js";
+export type { RecommendationScopedToolProps } from "./migration-recommendations/scopedRecommendationToolProps.js";
+export {
+  ArchitectureToolView,
+  type ArchitectureToolViewModelState,
+  type ArchitectureToolViewProps,
+} from "./migration-recommendations/tools/ArchitectureToolView.js";
 export type {
   ClusterRequirementsResponseLike,
   ClusterSizingLike,
@@ -238,6 +260,11 @@ export {
   type UtilizationComparisonResponse,
 } from "./migration-recommendations/tools/architecture/utilizationSizing.js";
 export {
+  ComplexityToolView,
+  type ComplexityToolViewModelState,
+  type ComplexityToolViewProps,
+} from "./migration-recommendations/tools/ComplexityToolView.js";
+export {
   ComplexityResult,
   type ComplexityResultProps,
 } from "./migration-recommendations/tools/complexity/ComplexityResult.js";
@@ -267,6 +294,11 @@ export {
   RecommendationToolActions,
   type RecommendationToolActionsProps,
 } from "./migration-recommendations/tools/RecommendationToolActions.js";
+export {
+  TimeEstimationToolView,
+  type TimeEstimationToolViewModelState,
+  type TimeEstimationToolViewProps,
+} from "./migration-recommendations/tools/TimeEstimationToolView.js";
 export {
   ToolLayout,
   type ToolLayoutProps,
@@ -299,6 +331,17 @@ export {
   formatHumanDuration,
   parseDuration,
 } from "./migration-recommendations/tools/time-estimation/timeUtils.js";
+export { MigrationTimelineChart } from "./migration-recommendations/tools/timeline/MigrationTimelineChart.js";
+export { MigrationTimelineHeader } from "./migration-recommendations/tools/timeline/MigrationTimelineHeader.js";
+export {
+  MigrationTimelineToolView,
+  type MigrationTimelineToolViewProps,
+} from "./migration-recommendations/tools/timeline/MigrationTimelineToolView.js";
+export {
+  calculateMigrationTimelineData,
+  type MigrationTimelineCalculation,
+  type MigrationTimelineMonthData,
+} from "./migration-recommendations/tools/timeline/migrationTimelineModel.js";
 export type {
   RecommendationToolCard,
   RecommendationToolCatalogOptions,

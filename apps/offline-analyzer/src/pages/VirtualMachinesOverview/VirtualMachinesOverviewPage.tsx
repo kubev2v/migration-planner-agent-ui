@@ -1,6 +1,7 @@
 import {
   ChartExportProvider,
   InventoryDetailsView,
+  MigrationRecommendationsPanel,
   NetworkingInventoryDetails,
   type RecommendationToolId,
   ReportCollectionMetadata,
@@ -38,8 +39,11 @@ import {
   useGetVMsQuery,
 } from "../../store/api/vmsEndpoints";
 import { getSdkErrorMessage } from "../../store/baseQuery";
-import { MigrationRecommendationsPanel } from "../MigrationRecommendations/MigrationRecommendationsPanel";
-import { buildRecommendationScopeExpression } from "../MigrationRecommendations/recommendationScopeExpression";
+import {
+  buildRecommendationScopeExpression,
+  ENABLED_RECOMMENDATION_TOOL_IDS,
+  RECOMMENDATION_TOOLS,
+} from "../MigrationRecommendations";
 import {
   buildClusterViewModel,
   type ClusterOption,
@@ -685,9 +689,11 @@ export const ReportContainer: React.FC = () => {
                 onBack={handleCloseRecommendationTool}
                 isAggregateView={clusterView.isAggregateView}
                 areToolsDisabled={!hasCollectionData}
-                clusterName={clusterView.selectionLabel}
+                scopeLabel={clusterView.selectionLabel}
                 collectionId={newestCollectionId}
                 filterExpression={recommendationScopeExpression}
+                enabledToolIds={ENABLED_RECOMMENDATION_TOOL_IDS}
+                tools={RECOMMENDATION_TOOLS}
               />
             </TabContentBody>
           </TabContent>
