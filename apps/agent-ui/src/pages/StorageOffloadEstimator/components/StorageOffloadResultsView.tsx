@@ -1,3 +1,6 @@
+import ColumnManagementModal, {
+  type ColumnManagementModalColumn,
+} from "@patternfly/react-component-groups/dist/dynamic/ColumnManagementModal";
 import {
   Alert,
   AlertActionCloseButton,
@@ -16,19 +19,14 @@ import {
   EmptyStateVariant,
   Flex,
   FlexItem,
-  MenuToggle,
-  type MenuToggleElement,
   SearchInput,
-  Select,
-  SelectList,
-  SelectOption,
   Spinner,
   Stack,
   StackItem,
   Title,
   Tooltip,
 } from "@patternfly/react-core";
-import { ColumnsIcon, CopyIcon, SearchIcon } from "@patternfly/react-icons";
+import { CopyIcon, RhUiColumnsIcon, SearchIcon } from "@patternfly/react-icons";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import type React from "react";
 import { useCallback, useMemo, useState } from "react";
@@ -49,7 +47,6 @@ import {
   isToggleableColumnVisible,
   TOGGLEABLE_COLUMNS,
   type ToggleableColumnKey,
-  toggleToggleableColumn,
   totalColumnCount,
   VISIBLE_COLUMNS_KEY,
   VISIBLE_COLUMNS_VERSION,
@@ -120,7 +117,7 @@ export const StorageOffloadResultsView: React.FC<
 
   const [filter, setFilter] = useState("");
   const [drawerPair, setDrawerPair] = useState<SelectedPair | null>(null);
-  const [isColumnSelectOpen, setIsColumnSelectOpen] = useState(false);
+  const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
   const [visibleColumns, setVisibleColumns] = useLocalStorage<
     ToggleableColumnKey[]
   >(
@@ -135,9 +132,26 @@ export const StorageOffloadResultsView: React.FC<
     [visibleColumns],
   );
 
-  const toggleColumn = useCallback(
-    (key: ToggleableColumnKey) => {
-      setVisibleColumns((prev) => toggleToggleableColumn(key, prev));
+  const columnManagementData = useMemo(
+    (): ColumnManagementModalColumn[] =>
+      ALL_TOGGLEABLE_COLUMN_KEYS.map((key) => ({
+        key,
+        title: TOGGLEABLE_COLUMNS[key],
+        isShownByDefault: DEFAULT_VISIBLE_TOGGLEABLE_COLUMNS.includes(key),
+        isShown: visibleColumns.includes(key),
+        isUntoggleable: false,
+      })),
+    [visibleColumns],
+  );
+
+  const handleApplyColumns = useCallback(
+    (newColumns: ColumnManagementModalColumn[]) => {
+      setVisibleColumns(
+        newColumns
+          .filter((column) => column.isShown)
+          .map((column) => column.key as ToggleableColumnKey),
+      );
+      setIsColumnModalOpen(false);
     },
     [setVisibleColumns],
   );
@@ -302,36 +316,12 @@ export const StorageOffloadResultsView: React.FC<
                   />
                 </FlexItem>
                 <FlexItem>
-                  <Select
-                    role="menu"
-                    isOpen={isColumnSelectOpen}
-                    onSelect={(_event, selection) => {
-                      toggleColumn(selection as ToggleableColumnKey);
-                    }}
-                    onOpenChange={setIsColumnSelectOpen}
-                    toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
-                      <MenuToggle
-                        ref={toggleRef}
-                        onClick={() => setIsColumnSelectOpen((prev) => !prev)}
-                        isExpanded={isColumnSelectOpen}
-                      >
-                        <ColumnsIcon /> Manage columns
-                      </MenuToggle>
-                    )}
-                  >
-                    <SelectList>
-                      {ALL_TOGGLEABLE_COLUMN_KEYS.map((key) => (
-                        <SelectOption
-                          key={key}
-                          value={key}
-                          hasCheckbox
-                          isSelected={isColumnVisible(key)}
-                        >
-                          {TOGGLEABLE_COLUMNS[key]}
-                        </SelectOption>
-                      ))}
-                    </SelectList>
-                  </Select>
+                  <Button
+                    variant="control"
+                    icon={<RhUiColumnsIcon />}
+                    onClick={() => setIsColumnModalOpen(true)}
+                    aria-label="Manage columns"
+                  />
                 </FlexItem>
                 <FlexItem
                   align={{ default: "alignRight" }}
@@ -475,6 +465,12 @@ export const StorageOffloadResultsView: React.FC<
               </Table>
             </StackItem>
           </Stack>
+          <ColumnManagementModal
+            isOpen={isColumnModalOpen}
+            onClose={() => setIsColumnModalOpen(false)}
+            appliedColumns={columnManagementData}
+            applyColumns={handleApplyColumns}
+          />
         </DrawerContentBody>
       </DrawerContent>
     </Drawer>

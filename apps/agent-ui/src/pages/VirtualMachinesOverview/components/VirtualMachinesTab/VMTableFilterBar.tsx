@@ -1,25 +1,19 @@
+import ColumnManagementModal from "@patternfly/react-component-groups/dist/dynamic/ColumnManagementModal";
 import {
+  Button,
   Checkbox,
   Dropdown,
   DropdownItem,
   DropdownList,
   MenuToggle,
   type MenuToggleElement,
-  Select,
-  SelectList,
-  SelectOption,
   ToolbarGroup,
   ToolbarItem,
 } from "@patternfly/react-core";
-import { ColumnsIcon } from "@patternfly/react-icons/dist/esm/icons/columns-icon";
+import { RhUiColumnsIcon } from "@patternfly/react-icons";
 import type React from "react";
 import { AttributeValueFilter } from "../../../../common/components/attribute-value-filter";
-import {
-  type ColumnKey,
-  Columns,
-  MANDATORY_COLUMNS,
-  type VMTableVariantUI,
-} from "./vmTableShared";
+import type { VMTableVariantUI } from "./vmTableShared";
 import type { VMTableLogic } from "./vmTableTypes";
 
 export interface VMTableFilterBarProps {
@@ -48,13 +42,13 @@ export const VMTableFilterBar: React.FC<VMTableFilterBarProps> = ({
     setIsBulkSelectOpen,
     isSelectingAll,
     filterAttributes,
-    isColumnSelectOpen,
-    setIsColumnSelectOpen,
-    isColumnVisible,
-    toggleColumn,
+    isColumnModalOpen,
+    setIsColumnModalOpen,
+    columnManagementData,
+    handleApplyColumns,
   } = logic;
 
-  const { showManageColumns, defaultColumnsKeys } = variantUI;
+  const { showManageColumns } = variantUI;
 
   return (
     <>
@@ -137,40 +131,21 @@ export const VMTableFilterBar: React.FC<VMTableFilterBarProps> = ({
 
         {showManageColumns && (
           <ToolbarItem>
-            <Select
-              role="menu"
-              isOpen={isColumnSelectOpen}
-              onSelect={(_event, selection) => {
-                toggleColumn(selection as ColumnKey);
-              }}
-              onOpenChange={setIsColumnSelectOpen}
-              toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
-                <MenuToggle
-                  ref={toggleRef}
-                  onClick={() => setIsColumnSelectOpen((prev) => !prev)}
-                  isExpanded={isColumnSelectOpen}
-                >
-                  <ColumnsIcon /> Manage columns
-                </MenuToggle>
-              )}
-            >
-              <SelectList>
-                {defaultColumnsKeys.map((key) => (
-                  <SelectOption
-                    key={key}
-                    value={key}
-                    hasCheckbox
-                    isSelected={isColumnVisible(key)}
-                    isDisabled={MANDATORY_COLUMNS.includes(key)}
-                  >
-                    {Columns[key]}
-                  </SelectOption>
-                ))}
-              </SelectList>
-            </Select>
+            <Button
+              variant="control"
+              icon={<RhUiColumnsIcon />}
+              onClick={() => setIsColumnModalOpen(true)}
+              aria-label="Manage columns"
+            />
           </ToolbarItem>
         )}
       </ToolbarGroup>
+      <ColumnManagementModal
+        isOpen={isColumnModalOpen}
+        onClose={() => setIsColumnModalOpen(false)}
+        appliedColumns={columnManagementData}
+        applyColumns={handleApplyColumns}
+      />
     </>
   );
 };
