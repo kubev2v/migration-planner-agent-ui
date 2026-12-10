@@ -62,8 +62,8 @@ export const MigrationTimelineToolView: FC<MigrationTimelineToolViewProps> = ({
 
   return (
     <ToolLayout
-      title={getRecommendationToolTitle("time-estimation")}
-      description={getRecommendationToolDescription("time-estimation")}
+      title={getRecommendationToolTitle("timeline")}
+      description={getRecommendationToolDescription("timeline")}
       onBack={onBack}
     >
       {isLoading ? (
