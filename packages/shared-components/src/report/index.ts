@@ -160,14 +160,6 @@ export {
   vsanStatus,
 } from "./infrastructureSummaryModel.js";
 export {
-  buildInventoryPdfTocEntries,
-  INVENTORY_DETAIL_CHART_IDS,
-  INVENTORY_DETAILS_PDF_SECTION_TITLE,
-  isInventoryDetailChartId,
-  type PdfTocEntry,
-  sortChartsForPdfExport,
-} from "./inventoryExportSection.js";
-export {
   inventoryTableScroll,
   tableFullWidthStyle,
 } from "./inventoryReportStyles.js";

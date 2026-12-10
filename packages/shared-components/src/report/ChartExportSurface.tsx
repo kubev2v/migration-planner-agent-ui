@@ -10,7 +10,6 @@ export const ChartExportSurface: FC<{
   id: string;
   title: string;
   filename?: string;
-  pdfSection?: string;
   exportViews?: ChartExportView[];
   activeExportViewId?: string;
   onExportViewChange?: (viewId: string) => void;
@@ -19,7 +18,6 @@ export const ChartExportSurface: FC<{
   id,
   title,
   filename,
-  pdfSection,
   exportViews,
   activeExportViewId,
   onExportViewChange,
@@ -45,7 +43,6 @@ export const ChartExportSurface: FC<{
     id,
     title,
     filename,
-    pdfSection,
     exportViews,
     activeExportViewId,
     setExportView:

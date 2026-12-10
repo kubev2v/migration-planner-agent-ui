@@ -280,19 +280,6 @@ describe("buildHtmlReport", () => {
     expect(escapeHtml("<b>")).toBe("&lt;b&gt;");
     expect(escapeHtml("it's")).toBe("it&#39;s");
   });
-
-  it("adds a section heading before grouped charts", () => {
-    const html = buildHtmlReport("Report", [
-      {
-        name: "Networking",
-        dataUrl: "data:image/png;base64,abc",
-        pdfSection: "Inventory details",
-      },
-    ]);
-
-    expect(html).toContain('<h2 class="report-section">Inventory details</h2>');
-    expect(html).toContain("<h3>Networking</h3>");
-  });
 });
 
 describe("applyLightThemeToDocument", () => {

@@ -26,7 +26,6 @@ import { ChartExportSurface } from "./ChartExportSurface.js";
 import { chartExportHideProps } from "./chartExport.js";
 import { useChartExport } from "./chartExportContext.js";
 import { REPORT_CARD_EMPTY_STATE_TITLES } from "./constants.js";
-import { INVENTORY_DETAILS_PDF_SECTION_TITLE } from "./inventoryExportSection.js";
 import { tableFullWidthStyle } from "./inventoryReportStyles.js";
 import {
   buildNetworkingInventorySummary,
@@ -121,7 +120,6 @@ export const NetworkingInventoryDetails: FC<
     <ChartExportSurface
       id={NETWORKING_INVENTORY_CHART_ID}
       title={NETWORKING_INVENTORY_CHART_TITLE}
-      pdfSection={INVENTORY_DETAILS_PDF_SECTION_TITLE}
     >
       <Card>
         <CardTitle>
