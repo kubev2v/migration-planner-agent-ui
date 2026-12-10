@@ -1,5 +1,8 @@
 import type { VirtualMachineIssue } from "@openshift-migration-advisor/agent-sdk";
-import { NetworkAdaptersInventoryDetails } from "@openshift-migration-advisor/shared-components";
+import {
+  NetworkAdaptersInventoryDetails,
+  VMVSphereMetadataSection,
+} from "@openshift-migration-advisor/shared-components";
 import {
   Alert,
   Breadcrumb,
@@ -49,7 +52,6 @@ import { getApplicationsForVm } from "../ApplicationsTab/applicationsApi";
 import { VMApplicationsCard } from "./VMApplicationsCard";
 import { VMProcessesCard } from "./VMProcessesCard";
 import { formatMetric } from "./VMUtilizationMetrics";
-import { VMVSphereMetadataSection } from "./VMVSphereMetadataSection";
 
 const MB_IN_GB = 1024;
 

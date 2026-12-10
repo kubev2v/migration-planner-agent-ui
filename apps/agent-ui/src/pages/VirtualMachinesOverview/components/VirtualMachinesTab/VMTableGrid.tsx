@@ -1,5 +1,9 @@
 import type { VirtualMachine } from "@openshift-migration-advisor/agent-sdk";
 import {
+  VmVSphereAnnotationDisplay,
+  VmVSphereTagsLabelGroup,
+} from "@openshift-migration-advisor/shared-components";
+import {
   Button,
   Dropdown,
   DropdownItem,
@@ -229,36 +233,15 @@ export const VMTableGrid: React.FC<VMTableGridProps> = ({
                 )}
                 {isColumnVisible("vsphereTags") && (
                   <Td dataLabel="vSphere tags">
-                    {(() => {
-                      const vsphereTags = getVmVSphereTags(vm);
-                      if (vsphereTags.length > 0) {
-                        return (
-                          <LabelGroup numLabels={5}>
-                            {vsphereTags.map((tag) => (
-                              <Label key={tag} isCompact>
-                                {tag}
-                              </Label>
-                            ))}
-                          </LabelGroup>
-                        );
-                      }
-                      return "–";
-                    })()}
+                    <VmVSphereTagsLabelGroup tags={getVmVSphereTags(vm)} />
                   </Td>
                 )}
                 {isColumnVisible("vsphereAnnotation") && (
                   <Td dataLabel="vSphere annotation" modifier="truncate">
-                    {(() => {
-                      const annotation = getVmVSphereAnnotation(vm);
-                      if (annotation) {
-                        return (
-                          <Tooltip content={annotation}>
-                            <span>{annotation}</span>
-                          </Tooltip>
-                        );
-                      }
-                      return "–";
-                    })()}
+                    <VmVSphereAnnotationDisplay
+                      annotation={getVmVSphereAnnotation(vm)}
+                      variant="table"
+                    />
                   </Td>
                 )}
                 {isColumnVisible("groups") && (
