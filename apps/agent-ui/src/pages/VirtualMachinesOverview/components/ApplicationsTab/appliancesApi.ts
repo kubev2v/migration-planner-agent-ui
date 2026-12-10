@@ -150,6 +150,18 @@ export async function listGroupAppliances(
   return parseApplianceListResponse(response);
 }
 
+async function listFallbackDetectionResult(
+  agentApi: AgentApiClient,
+  collectionId: string,
+): Promise<ApplianceDetectionResult> {
+  const appliances = await listCollectionAppliances(agentApi, collectionId);
+  return {
+    appliances,
+    undetectedVmCount: 0,
+    undetectedVms: [],
+  };
+}
+
 /**
  * Run appliance detection for a collection (`POST /collections/{id}/appliances`).
  * Returns grouped detections and VMs with no enabled-rule match.
@@ -165,15 +177,16 @@ export async function detectCollectionAppliances(
   const requestInit: RequestInit = {
     method: "POST",
     cache: "no-store",
+    headers: { "Content-Type": "application/json" },
   };
-  // OpenAPI requires filterExpression when a JSON body is sent; omit the body
-  // to run detection across all VMs in the collection (see ApplianceDetectionRequest).
   if (trimmedFilter) {
-    requestInit.headers = { "Content-Type": "application/json" };
     requestInit.body = JSON.stringify({ filterExpression: trimmedFilter });
   }
   const response = await fetch(url, requestInit);
   if (!response.ok) {
+    if (response.status === 404) {
+      return listFallbackDetectionResult(agentApi, collectionId);
+    }
     let message = `HTTP ${response.status}: ${response.statusText}`;
     try {
       const body = (await response.json()) as { error?: string };

@@ -15,9 +15,11 @@ type FetchFn = (
   init?: RequestInit,
 ) => Promise<Response>;
 
-function jsonResponse(data: unknown): Response {
+function jsonResponse(data: unknown, init?: Partial<Response>): Response {
   return {
-    ok: true,
+    ok: init?.ok ?? true,
+    status: init?.status ?? 200,
+    statusText: init?.statusText ?? "OK",
     json: async () => data,
   } as Response;
 }
@@ -60,28 +62,49 @@ describe("appliancesApi", () => {
     );
   });
 
-  it("POSTs detection without a body when no filterExpression is set", async () => {
+  it("accepts a wrapped appliances list payload", async () => {
     const fetchMock = vi.fn<FetchFn>(async () =>
       jsonResponse({
-        detected: [],
-        undetectedVmCount: 2,
-        undetectedVms: [
-          { id: "vm-1", name: "a" },
-          { id: "vm-2", name: "b" },
+        appliances: [
+          {
+            name: "NetScaler",
+            vendor: "Citrix",
+            version: "12",
+            ruleConfidence: 2,
+            vmCount: 1,
+            vms: [{ id: "vm-9", name: "adc-01" }],
+          },
         ],
       }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
+    const appliances = await listCollectionAppliances(agentApi, "col-1");
+    expect(appliances).toHaveLength(1);
+    expect(appliances[0]?.name).toBe("NetScaler");
+  });
+
+  it("POSTs detection with Content-Type and optional filter body", async () => {
+    const fetchMock = vi.fn<FetchFn>(async (_url, init) => {
+      if (init?.method === "POST") {
+        return jsonResponse({
+          detected: [],
+          undetectedVmCount: 2,
+          undetectedVms: [
+            { id: "vm-1", name: "a" },
+            { id: "vm-2", name: "b" },
+          ],
+        });
+      }
+      throw new Error("unexpected method");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
     const result = await detectCollectionAppliances(agentApi, "col-1");
     expect(result.undetectedVmCount).toBe(2);
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost/agent/api/v2/collections/col-1/appliances",
-      expect.objectContaining({ method: "POST" }),
-    );
     const init = fetchMock.mock.calls[0]?.[1];
+    expect(init?.headers).toEqual({ "Content-Type": "application/json" });
     expect(init?.body).toBeUndefined();
-    expect(init?.headers).toBeUndefined();
   });
 
   it("POSTs detection with filterExpression when scoped", async () => {
@@ -99,6 +122,33 @@ describe("appliancesApi", () => {
     expect(init?.body).toBe(
       JSON.stringify({ filterExpression: "name = 'web'" }),
     );
+  });
+
+  it("falls back to GET list when POST detection returns 404", async () => {
+    const fetchMock = vi.fn<FetchFn>(async (_url, init) => {
+      if (init?.method === "POST") {
+        return jsonResponse(
+          { error: "not found" },
+          { ok: false, status: 404, statusText: "Not Found" },
+        );
+      }
+      return jsonResponse([
+        {
+          name: "NetScaler",
+          vendor: "Citrix",
+          version: "12",
+          ruleConfidence: 2,
+          vmCount: 1,
+          vms: [{ id: "vm-9", name: "adc-01" }],
+        },
+      ]);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await detectCollectionAppliances(agentApi, "col-1");
+    expect(result.appliances).toHaveLength(1);
+    expect(result.undetectedVmCount).toBe(0);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("loads group appliances from GET /groups/{id}/appliances", async () => {

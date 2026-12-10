@@ -632,6 +632,7 @@ export const GroupDetailPage: React.FC = () => {
                 appliances={appliancesList}
                 loading={groupAppliancesLoading}
                 error={appliancesError}
+                isActive={activeTab === REPORT_TAB.appliances}
                 agentApi={agentApi}
                 vmScopeExpression={groupFilter}
                 selectedApplianceName={selectedApplianceName}

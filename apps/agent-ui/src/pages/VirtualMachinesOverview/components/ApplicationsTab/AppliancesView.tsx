@@ -159,9 +159,9 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
     skip: !rulesSubTabActive && !(isActive && detectedSubTabActive),
   });
 
-  const scopedAppliances = vmScopeExpression
-    ? (ruleDetectionCoverage?.appliances ?? [])
-    : (ruleDetectionCoverage?.appliances ?? appliances);
+  const scopedAppliances =
+    ruleDetectionCoverage?.appliances ??
+    (vmScopeExpression ? [] : appliances);
   const ruleMatchingVmCounts = useMemo(
     () => buildRuleMatchingVmCounts(ruleDetectionCoverage),
     [ruleDetectionCoverage],

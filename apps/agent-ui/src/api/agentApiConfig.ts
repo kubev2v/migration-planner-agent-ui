@@ -1,4 +1,5 @@
 import type { DefaultApiInterface } from "./agentApi";
+import { getConfigurationBasePath } from "./agentApiClient";
 
 /** Workaround: access SDK configuration.basePath (not exposed on DefaultApiInterface). */
 export type ApiWithConfig = DefaultApiInterface & {
@@ -8,6 +9,6 @@ export type ApiWithConfig = DefaultApiInterface & {
 export function getAgentApiBasePath(agentApi?: DefaultApiInterface): string {
   return (
     (agentApi as ApiWithConfig | undefined)?.configuration?.basePath ||
-    `${window.location.origin}/agent/api/v2`
+    getConfigurationBasePath()
   );
 }

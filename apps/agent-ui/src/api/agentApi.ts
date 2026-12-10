@@ -1,6 +1,8 @@
 import {
   AgentApi,
   type AgentApiInterface,
+  AppliancesApi,
+  type AppliancesApiInterface,
   ApplicationsApi,
   type ApplicationsApiInterface,
   CollectionsApi,
@@ -29,6 +31,7 @@ import {
  * This intersection matches the previous single-client surface used by agent-ui.
  */
 export type DefaultApiInterface = AgentApiInterface &
+  AppliancesApiInterface &
   ApplicationsApiInterface &
   CollectionsApiInterface &
   CollectorApiInterface &
@@ -69,6 +72,7 @@ export function createAgentApi(configuration: Configuration): AgentApiClient {
   return Object.assign(
     { configuration },
     bindApiMethods(new AgentApi(configuration)),
+    bindApiMethods(new AppliancesApi(configuration)),
     bindApiMethods(new ApplicationsApi(configuration)),
     bindApiMethods(new CollectionsApi(configuration)),
     bindApiMethods(new CollectorApi(configuration)),
