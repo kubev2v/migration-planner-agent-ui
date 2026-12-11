@@ -9,6 +9,7 @@ import {
 } from "@patternfly/react-core";
 import { ExclamationCircleIcon } from "@patternfly/react-icons";
 import type React from "react";
+import { useImageUpgradePending } from "../pages/SoftwareUpdates/useImageUpgradePending";
 import { useListCollectionsQuery } from "../store/api/comparisonEndpoints";
 import { useGetAgentStatusQuery } from "../store/api/lifecycleEndpoints";
 
@@ -25,8 +26,13 @@ import { useGetAgentStatusQuery } from "../store/api/lifecycleEndpoints";
 export const AppBootstrap: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  const imageUpgradePending = useImageUpgradePending();
   const agentStatus = useGetAgentStatusQuery();
   const collections = useListCollectionsQuery();
+
+  if (imageUpgradePending) {
+    return <>{children}</>;
+  }
 
   const ready =
     agentStatus.data !== undefined && collections.data !== undefined;

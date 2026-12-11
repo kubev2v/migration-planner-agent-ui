@@ -33,9 +33,11 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import RedHatOpenShiftLogo from "../assets/RedHatOpenShiftLogo.png";
 import { getCollectionProgressInfo } from "../common/collectionProgress";
 import { CollectionProgress } from "../common/components";
+import { getInstalledApplianceVersion } from "../common/imageUpgradeUtils";
 import { RunNewReportModal } from "../common/report/RunNewReportModal";
 import { CredentialsModalProvider } from "../credentials/CredentialsModalController";
 import VCenterCredentialsDropdownMenu from "../credentials/VCenterCredentialsDropdownMenu";
+import { useGetAgentStatusQuery } from "../store/api/lifecycleEndpoints";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import {
   closeModal,
@@ -47,8 +49,15 @@ import {
   selectIsModalOpen,
   selectShowReadyAlert,
 } from "../store/slices/collectionLifecycleSlice";
+import {
+  dismissUpgradeSuccessToast,
+  selectShowUpgradeSuccessToast,
+  selectUpgradeSuccessVersion,
+} from "../store/slices/imageUpgradeSlice";
 import { resumeCollection } from "../store/thunks/resumeCollection";
 import { startCollection } from "../store/thunks/startCollection";
+import { ImageUpgradeRestartGate } from "./SoftwareUpdates/ImageUpgradeRestartGate";
+import { useImageUpgradePending } from "./SoftwareUpdates/useImageUpgradePending";
 
 interface ReportNavItem {
   path: string;
@@ -78,6 +87,10 @@ const NAV_SECTIONS: ReportNavSection[] = [
       { path: "/report/report-comparison", label: "Report comparison" },
     ],
   },
+  {
+    title: "Appliance",
+    items: [{ path: "/report/software-updates", label: "Software updates" }],
+  },
 ];
 
 const appTitleStyle = css`
@@ -94,6 +107,13 @@ const navGroupStyle = css`
   }
 `;
 
+const sidebarFooterStyle = css`
+  padding-block-start: var(--pf-t--global--spacer--md);
+  border-top: 1px solid var(--pf-t--global--border--color--default);
+  color: var(--pf-t--global--text--color--subtle);
+  font-size: var(--pf-t--global--font--size--body--sm);
+`;
+
 const navItemStyle = css`
   .pf-v6-c-nav__link {
     color: var(--pf-t--global--text--color--subtle);
@@ -107,6 +127,47 @@ const navItemStyle = css`
     font-weight: var(--pf-t--global--font--weight--body--default);
   }
 `;
+
+const UPGRADE_SUCCESS_TOAST_MS = 8000;
+
+const ImageUpgradeSuccessAlert: React.FC = () => {
+  const dispatch = useAppDispatch();
+  const showToast = useAppSelector(selectShowUpgradeSuccessToast);
+  const version = useAppSelector(selectUpgradeSuccessVersion);
+
+  useEffect(() => {
+    if (!showToast) {
+      return;
+    }
+    const timeout = window.setTimeout(() => {
+      dispatch(dismissUpgradeSuccessToast());
+    }, UPGRADE_SUCCESS_TOAST_MS);
+    return () => {
+      window.clearTimeout(timeout);
+    };
+  }, [dispatch, showToast]);
+
+  if (!showToast || !version) {
+    return null;
+  }
+
+  return (
+    <PageSection hasBodyWrapper={false} style={{ padding: "24px 24px 0" }}>
+      <Alert
+        variant="success"
+        isInline
+        title="Appliance is up to date"
+        actionClose={
+          <AlertActionCloseButton
+            onClose={() => dispatch(dismissUpgradeSuccessToast())}
+          />
+        }
+      >
+        Version {version} was applied successfully.
+      </Alert>
+    </PageSection>
+  );
+};
 
 const RunNewReportAlerts: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -209,6 +270,13 @@ const RunNewReportModalContainer: React.FC = () => {
 export const PageLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const imageUpgradePending = useImageUpgradePending();
+  const { data: agentStatus } = useGetAgentStatusQuery(undefined, {
+    pollingInterval: imageUpgradePending ? 3000 : 0,
+  });
+  const sidebarVersion = getInstalledApplianceVersion(
+    agentStatus?.imageUpgradeStatus,
+  );
 
   const activeItem = useMemo(
     () =>
@@ -223,6 +291,14 @@ export const PageLayout: React.FC = () => {
       ? `${activeItem.label} | Migration Advisor`
       : "Migration Advisor";
   }, [activeItem]);
+
+  if (imageUpgradePending) {
+    return (
+      <Page isContentFilled>
+        <ImageUpgradeRestartGate pending={imageUpgradePending} />
+      </Page>
+    );
+  }
 
   return (
     <CredentialsModalProvider>
@@ -262,7 +338,7 @@ export const PageLayout: React.FC = () => {
         }
         sidebar={
           <PageSidebar>
-            <PageSidebarBody>
+            <PageSidebarBody isFilled={false}>
               <Title headingLevel="h1" size="lg" className={appTitleStyle}>
                 Migration Advisor
               </Title>
@@ -292,10 +368,17 @@ export const PageLayout: React.FC = () => {
                 </NavList>
               </Nav>
             </PageSidebarBody>
+            <PageSidebarBody isFilled aria-hidden />
+            <PageSidebarBody isFilled={false} usePageInsets>
+              <div className={sidebarFooterStyle}>
+                Current appliance version: <strong>{sidebarVersion}</strong>
+              </div>
+            </PageSidebarBody>
           </PageSidebar>
         }
         isContentFilled
       >
+        <ImageUpgradeSuccessAlert />
         <RunNewReportAlerts />
         <Outlet />
         <RunNewReportModalContainer />
