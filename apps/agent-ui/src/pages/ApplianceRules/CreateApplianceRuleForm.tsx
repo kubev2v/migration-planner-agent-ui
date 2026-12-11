@@ -1,3 +1,4 @@
+import { css } from "@emotion/css";
 import { yupResolver } from "@hookform/resolvers/yup";
 import {
   NumberInputFormGroup,
@@ -6,6 +7,7 @@ import {
 } from "@openshift-migration-advisor/shared-components";
 import {
   Button,
+  Content,
   ExpandableSection,
   Form,
   FormGroup,
@@ -250,6 +252,36 @@ const CONFIDENCE_OPTIONS = [
   { value: "high", label: "High (75%)" },
 ];
 
+const formStyles = {
+  sectionDivider: css`
+    border-block-start: 1px solid var(--pf-t--global--border--color--default);
+    padding-top: var(--pf-t--global--spacer--md);
+  `,
+  conditionRow: css`
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--pf-t--global--spacer--md);
+  `,
+  conditionRowMain: css`
+    flex: 1;
+    min-width: 0;
+  `,
+  conditionExpandContent: css`
+    padding: var(--pf-t--global--spacer--md) 0 var(--pf-t--global--spacer--sm)
+      var(--pf-t--global--spacer--2xl);
+  `,
+  conditionValueField: css`
+    margin-top: var(--pf-t--global--spacer--md);
+  `,
+  narrowFieldGroup: css`
+    max-width: 56.25rem;
+  `,
+  conditionsIntro: css`
+    margin-top: var(--pf-t--global--spacer--sm);
+  `,
+};
+
 function getConditionLabel(field: RuleConditionField): string {
   return (
     RULE_CONDITION_FIELD_OPTIONS.find((option) => option.value === field)
@@ -357,15 +389,8 @@ export const CreateApplianceRuleForm: React.FC<
             </Title>
           </StackItem>
           <StackItem>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
-                gap: "24px",
-              }}
-            >
-              <div style={{ gridColumn: "1 / -1" }}>
+            <Grid hasGutter>
+              <GridItem span={12}>
                 <TextInputFormGroup
                   label="Appliance name"
                   id="rule-name"
@@ -373,33 +398,37 @@ export const CreateApplianceRuleForm: React.FC<
                   isRequired
                   helpText="For example, Palo Alto Networks VM-Series NGFW."
                 />
-              </div>
-              <SelectFormGroup
-                label="Category"
-                id="rule-category"
-                name="category"
-                isRequired
-                options={CATEGORY_OPTIONS}
-              />
-              <SelectFormGroup
-                label="Vendor"
-                id="rule-vendor"
-                name="vendor"
-                isRequired
-                options={VENDOR_OPTIONS}
-              />
-            </div>
+              </GridItem>
+              <GridItem md={6}>
+                <SelectFormGroup
+                  label="Category"
+                  id="rule-category"
+                  name="category"
+                  isRequired
+                  options={CATEGORY_OPTIONS}
+                />
+              </GridItem>
+              <GridItem md={6}>
+                <SelectFormGroup
+                  label="Vendor"
+                  id="rule-vendor"
+                  name="vendor"
+                  isRequired
+                  options={VENDOR_OPTIONS}
+                />
+              </GridItem>
+            </Grid>
           </StackItem>
 
           <StackItem>
             <Title headingLevel="h2" size="xl">
               Rule conditions
             </Title>
-            <p style={{ marginTop: "8px" }}>
+            <Content component="p" className={formStyles.conditionsIntro}>
               Add rule conditions from a known appliance VM. Product names and
               annotations are useful starting points. Include another condition
               if you use a VM name.
-            </p>
+            </Content>
           </StackItem>
 
           {fields.map((field, index) => {
@@ -417,138 +446,127 @@ export const CreateApplianceRuleForm: React.FC<
 
             return (
               <StackItem key={field.id}>
-                <div
-                  style={{
-                    borderBlockStart:
-                      "1px solid var(--pf-t--global--border--color--default)",
-                    paddingTop: "16px",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      justifyContent: "space-between",
-                      gap: "16px",
-                    }}
-                  >
-                    <ExpandableSection
-                      toggleText={conditionTitle}
-                      isExpanded={isExpanded}
-                      onToggle={(_event, nextExpanded) =>
-                        setExpandedConditions((current) => ({
-                          ...current,
-                          [field.id]: nextExpanded,
-                        }))
-                      }
-                    >
-                      <div style={{ padding: "16px 0 8px 24px" }}>
-                        <Grid hasGutter>
-                          <GridItem md={6}>
-                            <SelectFormGroup
-                              label="Field"
-                              id={`rule-condition-field-${index}`}
-                              name={`conditions.${index}.field`}
-                              isRequired
-                              options={CONDITION_FIELD_OPTIONS}
-                              onValueChange={(value) => {
-                                const nextField = value as RuleConditionField;
-                                const nextIsStructured =
-                                  nextField === "nested_hv" ||
-                                  nextField === "nic_count" ||
-                                  nextField === "disk_geometry_mib";
-                                if (nextIsStructured || isStructuredField) {
-                                  formMethods.setValue(
-                                    `conditions.${index}.operator`,
-                                    nextIsStructured ? "equals" : "contains",
-                                    { shouldValidate: true },
-                                  );
-                                }
-                                formMethods.setValue(
-                                  `conditions.${index}.value`,
-                                  nextField === "nested_hv" ? "true" : "",
-                                  { shouldValidate: true },
-                                );
-                              }}
-                            />
-                          </GridItem>
-                          {selectedField === "disk_geometry_mib" ? null : (
+                <div className={formStyles.sectionDivider}>
+                  <div className={formStyles.conditionRow}>
+                    <div className={formStyles.conditionRowMain}>
+                      <ExpandableSection
+                        toggleText={conditionTitle}
+                        isExpanded={isExpanded}
+                        onToggle={(_event, nextExpanded) =>
+                          setExpandedConditions((current) => ({
+                            ...current,
+                            [field.id]: nextExpanded,
+                          }))
+                        }
+                      >
+                        <div className={formStyles.conditionExpandContent}>
+                          <Grid hasGutter>
                             <GridItem md={6}>
                               <SelectFormGroup
-                                label="Operator"
-                                id={`rule-condition-operator-${index}`}
-                                name={`conditions.${index}.operator`}
-                                options={
-                                  selectedField === "nic_count"
-                                    ? NUMERIC_OPERATOR_OPTIONS
-                                    : isOperatorDisabled
-                                      ? [
-                                          {
-                                            value: "equals",
-                                            label: "Exact match",
-                                          },
-                                        ]
-                                      : OPERATOR_OPTIONS
-                                }
-                                isDisabled={isOperatorDisabled}
+                                label="Field"
+                                id={`rule-condition-field-${index}`}
+                                name={`conditions.${index}.field`}
+                                isRequired
+                                options={CONDITION_FIELD_OPTIONS}
+                                onValueChange={(value) => {
+                                  const nextField = value as RuleConditionField;
+                                  const nextIsStructured =
+                                    nextField === "nested_hv" ||
+                                    nextField === "nic_count" ||
+                                    nextField === "disk_geometry_mib";
+                                  if (nextIsStructured || isStructuredField) {
+                                    formMethods.setValue(
+                                      `conditions.${index}.operator`,
+                                      nextIsStructured ? "equals" : "contains",
+                                      { shouldValidate: true },
+                                    );
+                                  }
+                                  formMethods.setValue(
+                                    `conditions.${index}.value`,
+                                    nextField === "nested_hv" ? "true" : "",
+                                    { shouldValidate: true },
+                                  );
+                                }}
                               />
                             </GridItem>
-                          )}
-                        </Grid>
-                        <div style={{ marginTop: "16px" }}>
-                          {selectedField === "nested_hv" ? (
-                            <SelectFormGroup
-                              label="Value"
-                              id={`rule-condition-value-${index}`}
-                              name={`conditions.${index}.value`}
-                              isRequired
-                              options={[
-                                { value: "", label: "Select a value" },
-                                { value: "true", label: "Enabled" },
-                                { value: "false", label: "Disabled" },
-                              ]}
-                              helpText={getConditionValueHelpText(
-                                selectedField,
-                                selectedOperator,
-                              )}
-                            />
-                          ) : selectedField === "nic_count" ? (
-                            <NumberInputFormGroup
-                              label="Value"
-                              id={`rule-condition-value-${index}`}
-                              name={`conditions.${index}.value`}
-                              min={0}
-                              isRequired
-                              placeholder={getConditionPlaceholder(
-                                selectedField,
-                              )}
-                              helpText={getConditionValueHelpText(
-                                selectedField,
-                                selectedOperator,
-                              )}
-                            />
-                          ) : (
-                            <TextInputFormGroup
-                              label={
-                                selectedField === "disk_geometry_mib"
-                                  ? "Disk size (MiB)"
-                                  : "Value"
-                              }
-                              id={`rule-condition-value-${index}`}
-                              name={`conditions.${index}.value`}
-                              isRequired
-                              placeholder={getConditionPlaceholder(
-                                selectedField,
-                              )}
-                              helpText={getConditionValueHelpText(
-                                selectedField,
-                                selectedOperator,
-                              )}
-                            />
-                          )}
+                            {selectedField === "disk_geometry_mib" ? null : (
+                              <GridItem md={6}>
+                                <SelectFormGroup
+                                  label="Operator"
+                                  id={`rule-condition-operator-${index}`}
+                                  name={`conditions.${index}.operator`}
+                                  options={
+                                    selectedField === "nic_count"
+                                      ? NUMERIC_OPERATOR_OPTIONS
+                                      : isOperatorDisabled
+                                        ? [
+                                            {
+                                              value: "equals",
+                                              label: "Exact match",
+                                            },
+                                          ]
+                                        : OPERATOR_OPTIONS
+                                  }
+                                  isDisabled={isOperatorDisabled}
+                                />
+                              </GridItem>
+                            )}
+                          </Grid>
+                          <div className={formStyles.conditionValueField}>
+                            {selectedField === "nested_hv" ? (
+                              <SelectFormGroup
+                                label="Value"
+                                id={`rule-condition-value-${index}`}
+                                name={`conditions.${index}.value`}
+                                isRequired
+                                options={[
+                                  { value: "", label: "Select a value" },
+                                  { value: "true", label: "Enabled" },
+                                  { value: "false", label: "Disabled" },
+                                ]}
+                                helpText={getConditionValueHelpText(
+                                  selectedField,
+                                  selectedOperator,
+                                )}
+                              />
+                            ) : selectedField === "nic_count" ? (
+                              <NumberInputFormGroup
+                                label="Value"
+                                id={`rule-condition-value-${index}`}
+                                name={`conditions.${index}.value`}
+                                min={0}
+                                isRequired
+                                placeholder={getConditionPlaceholder(
+                                  selectedField,
+                                )}
+                                helpText={getConditionValueHelpText(
+                                  selectedField,
+                                  selectedOperator,
+                                )}
+                              />
+                            ) : (
+                              <TextInputFormGroup
+                                label={
+                                  selectedField === "disk_geometry_mib"
+                                    ? "Disk size (MiB)"
+                                    : "Value"
+                                }
+                                id={`rule-condition-value-${index}`}
+                                name={`conditions.${index}.value`}
+                                isRequired
+                                placeholder={getConditionPlaceholder(
+                                  selectedField,
+                                )}
+                                helpText={getConditionValueHelpText(
+                                  selectedField,
+                                  selectedOperator,
+                                )}
+                              />
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </ExpandableSection>
+                      </ExpandableSection>
+                    </div>
                     <Button
                       type="button"
                       variant="plain"
@@ -574,13 +592,7 @@ export const CreateApplianceRuleForm: React.FC<
           })}
 
           <StackItem>
-            <div
-              style={{
-                borderBlockStart:
-                  "1px solid var(--pf-t--global--border--color--default)",
-                paddingTop: "16px",
-              }}
-            >
+            <div className={formStyles.sectionDivider}>
               <Button
                 type="button"
                 variant="link"
@@ -595,7 +607,7 @@ export const CreateApplianceRuleForm: React.FC<
           </StackItem>
 
           <StackItem>
-            <div style={{ maxWidth: "900px" }}>
+            <div className={formStyles.narrowFieldGroup}>
               <NumberInputFormGroup
                 label="Minimum conditions to match"
                 id="rule-minimum-matches"
@@ -620,48 +632,41 @@ export const CreateApplianceRuleForm: React.FC<
           </StackItem>
 
           <StackItem>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
-                gap: "24px",
-              }}
-            >
-              <SelectFormGroup
-                label="Confidence"
-                id="rule-confidence"
-                name="maxConfidence"
-                isRequired
-                options={CONFIDENCE_OPTIONS}
-                helpText="Choose the confidence assigned when this rule matches a VM."
-              />
-            </div>
+            <Grid hasGutter className={formStyles.narrowFieldGroup}>
+              <GridItem md={6}>
+                <SelectFormGroup
+                  label="Confidence"
+                  id="rule-confidence"
+                  name="maxConfidence"
+                  isRequired
+                  options={CONFIDENCE_OPTIONS}
+                  helpText="Choose the confidence assigned when this rule matches a VM."
+                />
+              </GridItem>
+            </Grid>
           </StackItem>
 
           <input type="hidden" {...formMethods.register("osvVerdict")} />
 
           <StackItem>
             <FormGroup isActionGroup>
-              <div className="pf-v6-c-form__actions">
-                <Button
-                  form="add-appliance-rule-form"
-                  type="submit"
-                  variant="primary"
-                  isLoading={isLoading}
-                  isDisabled={isLoading}
-                >
-                  {submitLabel}
-                </Button>
-                <Button
-                  type="button"
-                  variant="link"
-                  onClick={onCancel}
-                  isDisabled={isLoading}
-                >
-                  Cancel
-                </Button>
-              </div>
+              <Button
+                form="add-appliance-rule-form"
+                type="submit"
+                variant="primary"
+                isLoading={isLoading}
+                isDisabled={isLoading}
+              >
+                {submitLabel}
+              </Button>
+              <Button
+                type="button"
+                variant="link"
+                onClick={onCancel}
+                isDisabled={isLoading}
+              >
+                Cancel
+              </Button>
             </FormGroup>
           </StackItem>
         </Stack>

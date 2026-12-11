@@ -182,25 +182,23 @@ export const CreateApplianceRuleJsonForm: React.FC<
           </StackItem>
           <StackItem>
             <FormGroup isActionGroup>
-              <div className="pf-v6-c-form__actions">
-                <Button
-                  form="add-appliance-rule-form"
-                  type="submit"
-                  variant="primary"
-                  isLoading={isLoading}
-                  isDisabled={isLoading}
-                >
-                  Create rule
-                </Button>
-                <Button
-                  type="button"
-                  variant="link"
-                  onClick={onCancel}
-                  isDisabled={isLoading}
-                >
-                  Cancel
-                </Button>
-              </div>
+              <Button
+                form="add-appliance-rule-form"
+                type="submit"
+                variant="primary"
+                isLoading={isLoading}
+                isDisabled={isLoading}
+              >
+                Create rule
+              </Button>
+              <Button
+                type="button"
+                variant="link"
+                onClick={onCancel}
+                isDisabled={isLoading}
+              >
+                Cancel
+              </Button>
             </FormGroup>
           </StackItem>
         </Stack>

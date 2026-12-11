@@ -56,11 +56,16 @@ export const ApplianceDetectedVmsExpandPanel: React.FC<
     [appliance.vms],
   );
 
+  const applianceVmIds = useMemo(
+    () => appliance.vms.map((vm) => vm.id),
+    [appliance.vms],
+  );
   const { data: enrichedVms, isFetching } = useGetApplicationDrawerVmsQuery(
     {
       applicationName: appliance.name,
       scopeExpression: vmScopeExpression,
       matchKind: "appliance",
+      applianceVmIds,
     },
     { skip: !agentApi },
   );

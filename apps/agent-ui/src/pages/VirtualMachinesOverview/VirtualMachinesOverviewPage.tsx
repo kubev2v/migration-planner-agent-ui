@@ -313,7 +313,7 @@ export const ReportContainer: React.FC = () => {
     data: appliancesData,
     isFetching: appliancesFetching,
     error: appliancesQueryError,
-  } = useGetAppliancesQuery(undefined, {
+  } = useGetAppliancesQuery(byExpression, {
     skip: activeTab !== REPORT_TAB.appliances,
   });
   const appliancesList = appliancesData ?? [];

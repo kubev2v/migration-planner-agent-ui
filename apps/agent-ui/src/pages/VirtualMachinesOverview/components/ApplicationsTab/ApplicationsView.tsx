@@ -1,3 +1,4 @@
+import { css } from "@emotion/css";
 import {
   Alert,
   AlertActionCloseButton,
@@ -55,6 +56,17 @@ import {
   paginateItems,
 } from "./applicationFilters";
 import type { ApplicationOverview } from "./applicationsApi";
+
+const certificationHeaderStyle = css`
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pf-t--global--spacer--xs);
+`;
+
+const tableHeaderHelpButtonStyle = css`
+  padding: 0;
+  min-height: auto;
+`;
 
 interface ApplicationsViewProps {
   applications: ApplicationOverview[];
@@ -288,11 +300,7 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
 
               {error && (
                 <StackItem>
-                  <Alert
-                    variant="danger"
-                    title="Error loading applications"
-                    style={{ marginBottom: "16px" }}
-                  >
+                  <Alert variant="danger" title="Error loading applications">
                     {error}
                   </Alert>
                 </StackItem>
@@ -303,7 +311,6 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                     variant="danger"
                     title="Label update failed"
                     isInline
-                    style={{ marginBottom: "16px" }}
                     actionClose={
                       <AlertActionCloseButton
                         onClose={() => setActionError(null)}
@@ -348,19 +355,13 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                     <Tr>
                       <Th>Application name</Th>
                       <Th>
-                        <span
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "4px",
-                          }}
-                        >
+                        <span className={certificationHeaderStyle}>
                           Certification status
                           <Tooltip content={CERTIFICATION_STATUS_TOOLTIP}>
                             <Button
                               variant="plain"
                               aria-label="Certification status information"
-                              style={{ padding: 0, minHeight: "auto" }}
+                              className={tableHeaderHelpButtonStyle}
                             >
                               <QuestionCircleIcon />
                             </Button>
