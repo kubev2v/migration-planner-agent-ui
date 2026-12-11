@@ -6,6 +6,8 @@ export interface ImageUpgradePendingSession {
   /** Installed version recorded when the upgrade started. */
   previousVersion: string;
   startedAt: number;
+  /** Route to open after a successful upgrade. */
+  successPath?: string;
 }
 
 let cachedRaw: string | null | undefined;
@@ -30,6 +32,8 @@ function parseImageUpgradePending(
         typeof parsed.targetVersion === "string" ? parsed.targetVersion : null,
       previousVersion: parsed.previousVersion,
       startedAt: parsed.startedAt,
+      successPath:
+        typeof parsed.successPath === "string" ? parsed.successPath : undefined,
     };
   } catch {
     return null;

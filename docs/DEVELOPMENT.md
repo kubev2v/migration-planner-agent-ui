@@ -10,6 +10,8 @@ This guide explains how to run and test the Migration Planner UI locally.
 
 For **disconnected appliance image upload** (Software updates page) against a local agent, see [local-appliance-image-upgrade-testing.md](./local-appliance-image-upgrade-testing.md).
 
+For **connected appliance update** (overview alert, Software updates connected flow) with local migration-planner + agent, see [local-connected-appliance-image-upgrade-testing.md](./local-connected-appliance-image-upgrade-testing.md).
+
 ## Local Development Setup
 
 ### 1. Start the Migration Planner Backend
