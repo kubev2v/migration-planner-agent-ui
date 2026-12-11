@@ -1,39 +1,46 @@
-import {
-  generateTimeEstimationPlainText,
-  getRecommendationToolTitle,
-  type RecommendationPhase,
-  RecommendationTemplate,
-  RecommendationToolActions,
-  TimeEstimationForm,
-  TimeEstimationResult,
-  ToolLayout,
-} from "@openshift-migration-advisor/shared-components";
 import { Alert } from "@patternfly/react-core";
 import type { FC } from "react";
 import { useCallback, useEffect, useState } from "react";
-import { canCopyToClipboard, copyToClipboard } from "../../utils/clipboard";
-import { useTimeEstimationToolViewModel } from "./useTimeEstimationToolViewModel";
 
-export interface TimeEstimationToolViewProps {
-  onBack: () => void;
-  clusterName: string;
-  filterExpression: string | undefined;
+import { canCopyToClipboard, copyToClipboard } from "../clipboard.js";
+import { getRecommendationToolTitle } from "../constants.js";
+import type { RecommendationScopedToolProps } from "../scopedRecommendationToolProps.js";
+import {
+  type RecommendationPhase,
+  RecommendationTemplate,
+} from "./RecommendationTemplate.js";
+import { RecommendationToolActions } from "./RecommendationToolActions.js";
+import { ToolLayout } from "./ToolLayout.js";
+import type { MigrationEstimationResponseLike } from "./time-estimation/migrationEstimationResponseLike.js";
+import { TimeEstimationForm } from "./time-estimation/TimeEstimationForm.js";
+import {
+  generateTimeEstimationPlainText,
+  TimeEstimationResult,
+} from "./time-estimation/TimeEstimationResult.js";
+import type { EstimationFormValues } from "./time-estimation/timeEstimationFormTypes.js";
+
+export interface TimeEstimationToolViewModelState {
+  estimationFormValues: EstimationFormValues;
+  setEstimationFormValues: (values: EstimationFormValues) => void;
+  migrationEstimation: MigrationEstimationResponseLike | null;
+  isCalculatingEstimation: boolean;
+  estimationError: Error | null;
+  calculateEstimation: () => Promise<void>;
 }
+
+export type TimeEstimationToolViewProps = RecommendationScopedToolProps &
+  TimeEstimationToolViewModelState;
 
 export const TimeEstimationToolView: FC<TimeEstimationToolViewProps> = ({
   onBack,
-  clusterName,
-  filterExpression,
+  scopeLabel,
+  estimationFormValues,
+  setEstimationFormValues,
+  migrationEstimation,
+  isCalculatingEstimation,
+  estimationError,
+  calculateEstimation,
 }) => {
-  const {
-    estimationFormValues,
-    setEstimationFormValues,
-    migrationEstimation,
-    isCalculatingEstimation,
-    estimationError,
-    calculateEstimation,
-  } = useTimeEstimationToolViewModel(filterExpression);
-
   const [phase, setPhase] = useState<RecommendationPhase>("form");
   const [copyError, setCopyError] = useState<string | null>(null);
 
@@ -94,7 +101,7 @@ export const TimeEstimationToolView: FC<TimeEstimationToolViewProps> = ({
         }
         resultsContent={
           <TimeEstimationResult
-            clusterName={clusterName}
+            clusterName={scopeLabel}
             estimationOutput={migrationEstimation}
             isLoading={isCalculatingEstimation}
             error={estimationError}

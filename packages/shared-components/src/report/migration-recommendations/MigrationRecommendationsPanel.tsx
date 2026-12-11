@@ -1,10 +1,10 @@
-import {
-  MigrationRecommendationsView,
-  type RecommendationToolId,
-} from "@openshift-migration-advisor/shared-components";
 import type { FC } from "react";
-import { ENABLED_RECOMMENDATION_TOOL_IDS } from "./enabledRecommendationTools";
-import { RecommendationToolsRouter } from "./RecommendationToolsRouter";
+import { MigrationRecommendationsView } from "./MigrationRecommendationsView.js";
+import {
+  type RecommendationToolComponent,
+  RecommendationToolsRouter,
+} from "./RecommendationToolsRouter.js";
+import type { RecommendationToolId } from "./types.js";
 
 export interface MigrationRecommendationsPanelProps {
   selectedTool: RecommendationToolId | null;
@@ -12,10 +12,12 @@ export interface MigrationRecommendationsPanelProps {
   onBack: () => void;
   isAggregateView: boolean;
   areToolsDisabled?: boolean;
-  clusterName: string;
-  /** Latest collection id; included in tool remount keys when inventory is re-collected. */
+  scopeLabel: string;
+  /** Included in tool remount keys when inventory is re-collected. */
   collectionId?: string;
   filterExpression: string | undefined;
+  enabledToolIds: RecommendationToolId[];
+  tools: Partial<Record<RecommendationToolId, RecommendationToolComponent>>;
 }
 
 export const MigrationRecommendationsPanel: FC<
@@ -26,22 +28,25 @@ export const MigrationRecommendationsPanel: FC<
   onBack,
   isAggregateView,
   areToolsDisabled = false,
-  clusterName,
+  scopeLabel,
   collectionId,
   filterExpression,
+  enabledToolIds,
+  tools,
 }) => (
   <MigrationRecommendationsView
     selectedTool={selectedTool}
     onSelectTool={onSelectTool}
     isAggregateView={isAggregateView}
     areToolsDisabled={areToolsDisabled}
-    enabledToolIds={ENABLED_RECOMMENDATION_TOOL_IDS}
+    enabledToolIds={enabledToolIds}
     renderSelectedTool={(tool) => (
       <RecommendationToolsRouter
-        key={`${collectionId ?? "none"}-${clusterName}-${tool}`}
+        key={`${collectionId ?? "none"}-${scopeLabel}-${tool}-${filterExpression ?? ""}`}
         tool={tool}
+        tools={tools}
         onBack={onBack}
-        clusterName={clusterName}
+        scopeLabel={scopeLabel}
         filterExpression={filterExpression}
       />
     )}

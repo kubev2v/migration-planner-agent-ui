@@ -1,7 +1,9 @@
 import {
   ChartExportProvider,
   InventoryDetailsView,
+  MigrationRecommendationsPanel,
   NetworkingInventoryDetails,
+  type RecommendationToolId,
   ReportCollectionMetadata,
 } from "@openshift-migration-advisor/shared-components";
 import {
@@ -41,6 +43,11 @@ import {
 } from "../../store/api/vmsEndpoints";
 import { getSdkErrorMessage } from "../../store/baseQuery";
 import {
+  buildRecommendationScopeExpression,
+  ENABLED_RECOMMENDATION_TOOL_IDS,
+  RECOMMENDATION_TOOLS,
+} from "../MigrationRecommendations";
+import {
   buildClusterViewModel,
   type ClusterOption,
   getFleetHeaderCounts,
@@ -74,14 +81,18 @@ import {
   buildApplicationsTabUrl,
   buildInventoryDetailsTabUrl,
   buildOverviewTabUrl,
+  buildRecommendationsTabUrl,
   buildVmDetailUrl,
   buildVmsTabUrl,
+  clearRecommendationToolParam,
   clearVmFilterParams,
   getClusterParam,
+  getRecommendationToolParam,
   getVcenterParam,
   REPORT_TAB,
   resolveReportTab,
   setClusterParam,
+  setRecommendationToolParam,
   setTabParam,
   setVcenterParam,
 } from "./reportTabNavigation";
@@ -121,6 +132,7 @@ export const ReportContainer: React.FC = () => {
   const vmsTabRef = useRef<HTMLElement>(null);
   const applicationsTabRef = useRef<HTMLElement>(null);
   const appliancesTabRef = useRef<HTMLElement>(null);
+  const recommendationsTabRef = useRef<HTMLElement>(null);
 
   const initialVMFilters = useMemo(
     () => searchParamsToFilters(searchParams),
@@ -161,6 +173,21 @@ export const ReportContainer: React.FC = () => {
     [handleNavigateToVMFilters],
   );
 
+  const handleOpenRecommendationTool = useCallback(
+    (toolId: RecommendationToolId) => {
+      const params = buildRecommendationsTabUrl(searchParams);
+      setRecommendationToolParam(params, toolId);
+      setSearchParams(params);
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const handleCloseRecommendationTool = useCallback(() => {
+    const params = new URLSearchParams(searchParams);
+    clearRecommendationToolParam(params);
+    setSearchParams(params, { replace: true });
+  }, [searchParams, setSearchParams]);
+
   const selectedApplicationName = searchParams.get("application");
   const selectedApplianceName = searchParams.get("appliance");
 
@@ -168,6 +195,7 @@ export const ReportContainer: React.FC = () => {
     searchParams,
     hasActiveFilters(initialVMFilters),
   );
+  const selectedRecommendationTool = getRecommendationToolParam(searchParams);
 
   // --- Server data (RTK Query) ---------------------------------------------
   // The assessment inventory drives the dashboard, the header counts and the
@@ -446,6 +474,10 @@ export const ReportContainer: React.FC = () => {
   const { totalVMs, totalClusters } = getFleetHeaderCounts(aggregateView);
 
   const clusterSelectDisabled = clusterView.clusterOptions.length <= 1;
+  const recommendationScopeExpression = buildRecommendationScopeExpression(
+    selectedVcenterId,
+    clusterScopeId,
+  );
 
   const handleClusterSelect = (
     _event: React.MouseEvent<Element, MouseEvent> | undefined,
@@ -477,6 +509,8 @@ export const ReportContainer: React.FC = () => {
       newParams = buildApplicationsTabUrl(searchParams);
     } else if (tabIndex === REPORT_TAB.appliances) {
       newParams = buildAppliancesTabUrl(searchParams);
+    } else if (tabIndex === REPORT_TAB.recommendations) {
+      newParams = buildRecommendationsTabUrl(searchParams);
     } else {
       newParams = buildOverviewTabUrl(searchParams);
     }
@@ -686,6 +720,12 @@ export const ReportContainer: React.FC = () => {
               tabContentId="report-tab-appliances"
               tabContentRef={appliancesTabRef}
             />
+            <Tab
+              eventKey={REPORT_TAB.recommendations}
+              title={<TabTitleText>Migration recommendations</TabTitleText>}
+              tabContentId="report-tab-recommendations"
+              tabContentRef={recommendationsTabRef}
+            />
           </Tabs>
 
           {/* TabsContent */}
@@ -827,6 +867,28 @@ export const ReportContainer: React.FC = () => {
                 onClearSelectedAppliance={handleClearSelectedAppliance}
                 onNavigateToVm={handleNavigateToVm}
                 onViewInVmList={handleViewApplianceInVmList}
+              />
+            </TabContentBody>
+          </TabContent>
+
+          <TabContent
+            eventKey={REPORT_TAB.recommendations}
+            id="report-tab-recommendations"
+            ref={recommendationsTabRef}
+            hidden={activeTab !== REPORT_TAB.recommendations}
+          >
+            <TabContentBody hasPadding>
+              <MigrationRecommendationsPanel
+                selectedTool={selectedRecommendationTool}
+                onSelectTool={handleOpenRecommendationTool}
+                onBack={handleCloseRecommendationTool}
+                isAggregateView={clusterView.isAggregateView}
+                areToolsDisabled={!hasCollectionData || !inventory}
+                scopeLabel={clusterView.selectionLabel}
+                collectionId={newestCollectionId}
+                filterExpression={recommendationScopeExpression}
+                enabledToolIds={ENABLED_RECOMMENDATION_TOOL_IDS}
+                tools={RECOMMENDATION_TOOLS}
               />
             </TabContentBody>
           </TabContent>

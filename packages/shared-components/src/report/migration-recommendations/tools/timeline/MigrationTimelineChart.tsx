@@ -8,7 +8,7 @@ import {
 } from "@patternfly/react-charts/dist/esm/victory/index.js";
 import { chart_theme_blue_ColorScale_200 } from "@patternfly/react-tokens";
 import type { FC } from "react";
-import type { MigrationTimelineCalculation } from "./migrationTimelineModel";
+import type { MigrationTimelineCalculation } from "./migrationTimelineModel.js";
 
 const CHART_WIDTH = 1200;
 const CHART_HEIGHT = 340;

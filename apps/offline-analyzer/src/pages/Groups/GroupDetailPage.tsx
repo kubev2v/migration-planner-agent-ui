@@ -1,7 +1,10 @@
 import { css } from "@emotion/css";
 import {
+  groupRecommendationFilterExpression,
   InventoryDetailsView,
+  MigrationRecommendationsPanel,
   NetworkingInventoryDetails,
+  type RecommendationToolId,
   ReportCollectionMetadata,
 } from "@openshift-migration-advisor/shared-components";
 import {
@@ -38,6 +41,10 @@ import {
 import { useGetVMFilterOptionsQuery } from "../../store/api/vmsEndpoints";
 import { getSdkErrorMessage } from "../../store/baseQuery";
 import {
+  ENABLED_RECOMMENDATION_TOOL_IDS,
+  RECOMMENDATION_TOOLS,
+} from "../MigrationRecommendations";
+import {
   buildClusterViewModel,
   type ClusterOption,
   getFleetHeaderCounts,
@@ -67,12 +74,16 @@ import {
 import {
   buildInventoryDetailsTabUrl,
   buildOverviewTabUrl,
+  buildRecommendationsTabUrl,
   buildVmsTabUrl,
+  clearRecommendationToolParam,
   clearVmFilterParams,
   getClusterParam,
+  getRecommendationToolParam,
   REPORT_TAB,
   resolveReportTab,
   setClusterParam,
+  setRecommendationToolParam,
   setTabParam,
 } from "../VirtualMachinesOverview/reportTabNavigation";
 import { normalizeVirtualMachines } from "../VirtualMachinesOverview/virtualMachineParsing";
@@ -110,6 +121,7 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
   const overviewTabRef = useRef<HTMLElement>(null);
   const inventoryDetailsTabRef = useRef<HTMLElement>(null);
   const vmsTabRef = useRef<HTMLElement>(null);
+  const recommendationsTabRef = useRef<HTMLElement>(null);
 
   const initialVMFilters = useMemo(
     () => searchParamsToFilters(searchParams),
@@ -119,8 +131,11 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
     searchParams,
     hasActiveFilters(initialVMFilters),
   );
+  const selectedRecommendationTool = getRecommendationToolParam(searchParams);
 
   const { data: collections } = useListCollectionsQuery();
+  const hasCollectionData = (collections?.length ?? 0) > 0;
+  const newestCollectionId = collections?.[0]?.id;
   const latestCollectionCreatedAt = collections?.[0]?.createdAt;
 
   const {
@@ -211,6 +226,21 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
     [searchParams, setSearchParams],
   );
 
+  const handleOpenRecommendationTool = useCallback(
+    (toolId: RecommendationToolId) => {
+      const params = buildRecommendationsTabUrl(searchParams);
+      setRecommendationToolParam(params, toolId);
+      setSearchParams(params, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const handleCloseRecommendationTool = useCallback(() => {
+    const params = new URLSearchParams(searchParams);
+    clearRecommendationToolParam(params);
+    setSearchParams(params, { replace: true });
+  }, [searchParams, setSearchParams]);
+
   const handleTabSelect = (
     _event: React.MouseEvent<HTMLElement, MouseEvent>,
     tabIndex: string | number,
@@ -221,6 +251,8 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
     } else if (tabIndex === REPORT_TAB.vms) {
       newParams = buildVmsTabUrl(searchParams);
       setVmsPage(1);
+    } else if (tabIndex === REPORT_TAB.recommendations) {
+      newParams = buildRecommendationsTabUrl(searchParams);
     } else {
       newParams = buildOverviewTabUrl(searchParams);
     }
@@ -281,6 +313,10 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
       </PageSection>
     );
   }
+
+  const groupRecommendationFilter = groupRecommendationFilterExpression(
+    group.name,
+  );
 
   return (
     <PageSection hasBodyWrapper={false} isFilled>
@@ -360,6 +396,12 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
               title={<TabTitleText>Virtual machines</TabTitleText>}
               tabContentId="group-tab-vms"
               tabContentRef={vmsTabRef}
+            />
+            <Tab
+              eventKey={REPORT_TAB.recommendations}
+              title={<TabTitleText>Migration recommendations</TabTitleText>}
+              tabContentId="group-tab-recommendations"
+              tabContentRef={recommendationsTabRef}
             />
           </Tabs>
 
@@ -467,6 +509,38 @@ const GroupReportPage: React.FC<{ groupId?: string }> = ({ groupId }) => {
                   sortFields={vmsSortFields}
                 />
               </div>
+            </TabContentBody>
+          </TabContent>
+
+          <TabContent
+            eventKey={REPORT_TAB.recommendations}
+            id="group-tab-recommendations"
+            ref={recommendationsTabRef}
+            hidden={activeTab !== REPORT_TAB.recommendations}
+          >
+            <TabContentBody hasPadding>
+              {totalVMs === 0 ? (
+                <AppEmptyState
+                  titleText="No virtual machines in this group"
+                  body="Add virtual machines to this group to run migration recommendations."
+                  icon={InboxIcon}
+                  bullseyeStyle={{ minHeight: "240px" }}
+                />
+              ) : (
+                <MigrationRecommendationsPanel
+                  key={group.id}
+                  selectedTool={selectedRecommendationTool}
+                  onSelectTool={handleOpenRecommendationTool}
+                  onBack={handleCloseRecommendationTool}
+                  isAggregateView={clusterView.isAggregateView}
+                  areToolsDisabled={!hasCollectionData}
+                  scopeLabel={group.name}
+                  collectionId={newestCollectionId}
+                  filterExpression={groupRecommendationFilter}
+                  enabledToolIds={ENABLED_RECOMMENDATION_TOOL_IDS}
+                  tools={RECOMMENDATION_TOOLS}
+                />
+              )}
             </TabContentBody>
           </TabContent>
         </StackItem>

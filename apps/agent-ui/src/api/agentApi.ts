@@ -16,6 +16,8 @@ import {
   type InspectorApiInterface,
   InventoriesApi,
   type InventoriesApiInterface,
+  RecommendationsApi,
+  type RecommendationsApiInterface,
   RightsizingApi,
   type RightsizingApiInterface,
   VersionApi,
@@ -36,6 +38,7 @@ export type DefaultApiInterface = AgentApiInterface &
   GroupsApiInterface &
   InspectorApiInterface &
   InventoriesApiInterface &
+  RecommendationsApiInterface &
   RightsizingApiInterface &
   VersionApiInterface &
   VirtualMachinesApiInterface;
@@ -76,6 +79,7 @@ export function createAgentApi(configuration: Configuration): AgentApiClient {
     bindApiMethods(new GroupsApi(configuration)),
     bindApiMethods(new InspectorApi(configuration)),
     bindApiMethods(new InventoriesApi(configuration)),
+    bindApiMethods(new RecommendationsApi(configuration)),
     bindApiMethods(new RightsizingApi(configuration)),
     bindApiMethods(new VersionApi(configuration)),
     bindApiMethods(new VirtualMachinesApi(configuration)),

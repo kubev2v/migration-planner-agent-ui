@@ -35,6 +35,12 @@ describe("resolveReportTab", () => {
     );
   });
 
+  it("returns the recommendations tab from the URL", () => {
+    expect(
+      resolveReportTab(new URLSearchParams("tab=recommendations"), false),
+    ).toBe(REPORT_TAB.recommendations);
+  });
+
   it("opens the VMs tab when filters are active without a tab param", () => {
     expect(resolveReportTab(new URLSearchParams("search=web"), true)).toBe(
       REPORT_TAB.vms,
@@ -200,5 +206,8 @@ describe("cluster selection URL helpers", () => {
 
     setTabParam(params, REPORT_TAB.appliances);
     expect(params.get("tab")).toBe("appliances");
+
+    setTabParam(params, REPORT_TAB.recommendations);
+    expect(params.get("tab")).toBe("recommendations");
   });
 });

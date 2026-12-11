@@ -1,6 +1,9 @@
 import {
+  groupRecommendationFilterExpression,
   InventoryDetailsView,
+  MigrationRecommendationsPanel,
   NetworkingInventoryDetails,
+  type RecommendationToolId,
   ReportCollectionMetadata,
 } from "@openshift-migration-advisor/shared-components";
 import {
@@ -53,6 +56,10 @@ import {
 import { useGetVMFilterOptionsQuery } from "../../store/api/vmsEndpoints";
 import { getSdkErrorMessage } from "../../store/baseQuery";
 import {
+  ENABLED_RECOMMENDATION_TOOL_IDS,
+  RECOMMENDATION_TOOLS,
+} from "../MigrationRecommendations";
+import {
   buildClusterViewModel,
   type ClusterOption,
   getFleetHeaderCounts,
@@ -85,13 +92,17 @@ import {
   buildApplicationsTabUrl,
   buildInventoryDetailsTabUrl,
   buildOverviewTabUrl,
+  buildRecommendationsTabUrl,
   buildVmDetailUrl,
   buildVmsTabUrl,
+  clearRecommendationToolParam,
   clearVmFilterParams,
   getClusterParam,
+  getRecommendationToolParam,
   REPORT_TAB,
   resolveReportTab,
   setClusterParam,
+  setRecommendationToolParam,
   setTabParam,
 } from "../VirtualMachinesOverview/reportTabNavigation";
 import { normalizeVirtualMachines } from "../VirtualMachinesOverview/virtualMachineParsing";
@@ -146,6 +157,7 @@ export const GroupDetailPage: React.FC = () => {
   const vmsTabRef = useRef<HTMLElement>(null);
   const applicationsTabRef = useRef<HTMLElement>(null);
   const appliancesTabRef = useRef<HTMLElement>(null);
+  const recommendationsTabRef = useRef<HTMLElement>(null);
 
   const initialVMFilters = useMemo(
     () => searchParamsToFilters(searchParams),
@@ -156,11 +168,13 @@ export const GroupDetailPage: React.FC = () => {
     searchParams,
     hasActiveFilters(initialVMFilters),
   );
+  const selectedRecommendationTool = getRecommendationToolParam(searchParams);
 
   // --- Group (header source) ------------------------------------------------
   // The GroupResponse carries `inventory`, `total` and `group`; the header VM
   // count derives from this single cache entry.
   const { data: collections } = useListCollectionsQuery();
+  const newestCollectionId = collections?.[0]?.id;
   const latestCollectionCreatedAt = collections?.[0]?.createdAt;
 
   const {
@@ -278,6 +292,21 @@ export const GroupDetailPage: React.FC = () => {
   const [updateGroupName] = useUpdateGroupNameMutation();
   const [deleteGroup] = useDeleteGroupMutation();
 
+  const handleOpenRecommendationTool = useCallback(
+    (toolId: RecommendationToolId) => {
+      const params = buildRecommendationsTabUrl(searchParams);
+      setRecommendationToolParam(params, toolId);
+      setSearchParams(params);
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const handleCloseRecommendationTool = useCallback(() => {
+    const params = new URLSearchParams(searchParams);
+    clearRecommendationToolParam(params);
+    setSearchParams(params, { replace: true });
+  }, [searchParams, setSearchParams]);
+
   const handleTabSelect = (
     _event: React.MouseEvent<HTMLElement, MouseEvent>,
     tabIndex: string | number,
@@ -292,6 +321,8 @@ export const GroupDetailPage: React.FC = () => {
       newParams = buildApplicationsTabUrl(searchParams);
     } else if (tabIndex === REPORT_TAB.appliances) {
       newParams = buildAppliancesTabUrl(searchParams);
+    } else if (tabIndex === REPORT_TAB.recommendations) {
+      newParams = buildRecommendationsTabUrl(searchParams);
     } else {
       newParams = buildOverviewTabUrl(searchParams);
     }
@@ -406,6 +437,10 @@ export const GroupDetailPage: React.FC = () => {
   const { totalVMs, totalClusters } = getFleetHeaderCounts(aggregateView);
 
   const clusterSelectDisabled = clusterView.clusterOptions.length <= 1;
+  const groupRecommendationFilter = groupRecommendationFilterExpression(
+    group.name,
+  );
+
   return (
     <PageSection hasBodyWrapper={false} isFilled>
       <Stack hasGutter>
@@ -542,6 +577,12 @@ export const GroupDetailPage: React.FC = () => {
               title={<TabTitleText>Appliances</TabTitleText>}
               tabContentId="group-tab-appliances"
               tabContentRef={appliancesTabRef}
+            />
+            <Tab
+              eventKey={REPORT_TAB.recommendations}
+              title={<TabTitleText>Migration recommendations</TabTitleText>}
+              tabContentId="group-tab-recommendations"
+              tabContentRef={recommendationsTabRef}
             />
           </Tabs>
 
@@ -686,6 +727,37 @@ export const GroupDetailPage: React.FC = () => {
                 onNavigateToVm={handleNavigateToVm}
                 onViewInVmList={handleViewApplianceInVmList}
               />
+            </TabContentBody>
+          </TabContent>
+
+          <TabContent
+            eventKey={REPORT_TAB.recommendations}
+            id="group-tab-recommendations"
+            ref={recommendationsTabRef}
+            hidden={activeTab !== REPORT_TAB.recommendations}
+          >
+            <TabContentBody hasPadding>
+              {totalVMs === 0 ? (
+                <AppEmptyState
+                  titleText="No virtual machines in this group"
+                  body="Add virtual machines to this group to run migration recommendations."
+                  icon={InboxIcon}
+                  bullseyeStyle={{ minHeight: "240px" }}
+                />
+              ) : (
+                <MigrationRecommendationsPanel
+                  key={group.id}
+                  selectedTool={selectedRecommendationTool}
+                  onSelectTool={handleOpenRecommendationTool}
+                  onBack={handleCloseRecommendationTool}
+                  isAggregateView={clusterView.isAggregateView}
+                  scopeLabel={group.name}
+                  collectionId={newestCollectionId}
+                  filterExpression={groupRecommendationFilter}
+                  enabledToolIds={ENABLED_RECOMMENDATION_TOOL_IDS}
+                  tools={RECOMMENDATION_TOOLS}
+                />
+              )}
             </TabContentBody>
           </TabContent>
         </StackItem>

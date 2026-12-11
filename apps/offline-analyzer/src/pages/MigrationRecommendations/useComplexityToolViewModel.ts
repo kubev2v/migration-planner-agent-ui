@@ -1,12 +1,12 @@
 import {
   DEFAULT_ESTIMATION_FORM_VALUES,
+  estimationFormToParams,
   type MigrationComplexityResponseLike,
   type MigrationEstimationByComplexityResponseLike,
 } from "@openshift-migration-advisor/shared-components";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAgentApiClient } from "../../api/agentApiClient";
 import { getAgentApiBasePath } from "../../api/agentApiConfig";
-import { estimationFormToParams } from "./estimationFormParams";
 import { calculateMigrationComplexity } from "./migrationComplexityApi";
 import { calculateMigrationEstimationByComplexity } from "./migrationEstimationApi";
 

@@ -1,4 +1,4 @@
-import type { EstimationFormValues } from "@openshift-migration-advisor/shared-components";
+import type { EstimationFormValues } from "./tools/time-estimation/timeEstimationFormTypes.js";
 
 export function estimationFormToParams(
   values: EstimationFormValues,

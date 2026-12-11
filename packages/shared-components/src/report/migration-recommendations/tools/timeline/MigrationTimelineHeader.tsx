@@ -1,5 +1,4 @@
 import { css } from "@emotion/css";
-import { ChartHeaderActions } from "@openshift-migration-advisor/shared-components";
 import {
   Content,
   Flex,
@@ -11,7 +10,8 @@ import {
   Title,
 } from "@patternfly/react-core";
 import type { FC } from "react";
-import type { MigrationTimelineCalculation } from "./migrationTimelineModel";
+import { ChartHeaderActions } from "../../../ChartDownloadButton.js";
+import type { MigrationTimelineCalculation } from "./migrationTimelineModel.js";
 
 const CHART_TITLE = "Estimated VM migrations";
 
