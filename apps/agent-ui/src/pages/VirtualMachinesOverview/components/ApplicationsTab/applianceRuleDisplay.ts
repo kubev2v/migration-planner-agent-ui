@@ -127,6 +127,12 @@ export function countMatchingVmsForRule(
   if (!rule.active) {
     return null;
   }
+  if (rule.id) {
+    const byId = applianceVmCounts.get(rule.id);
+    if (byId !== undefined) {
+      return byId;
+    }
+  }
   return applianceVmCounts.get(rule.name) ?? 0;
 }
 

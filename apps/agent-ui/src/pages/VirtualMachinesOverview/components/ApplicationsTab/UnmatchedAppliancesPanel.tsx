@@ -1,3 +1,4 @@
+import { css } from "@emotion/css";
 import {
   Alert,
   Button,
@@ -18,6 +19,10 @@ import { useMemo, useState } from "react";
 import { AppEmptyState } from "../../../../common/components";
 import type { UndetectedVm } from "./appliancesApi";
 import { paginateItems } from "./applicationFilters";
+
+const vmSearchInputStyle = css`
+  min-width: 17.5rem;
+`;
 
 interface UnmatchedAppliancesPanelProps {
   vms: UndetectedVm[];
@@ -57,7 +62,7 @@ export const UnmatchedAppliancesPanel: React.FC<
       <StackItem>
         <Content component={ContentVariants.p}>
           Virtual machines in scope with no match from an enabled detection
-          rule. Per-rule evaluation details are not available from the API yet.
+          rule.
         </Content>
       </StackItem>
       {error ? (
@@ -93,7 +98,7 @@ export const UnmatchedAppliancesPanel: React.FC<
                   setSearch("");
                   setPage(1);
                 }}
-                style={{ minWidth: "280px" }}
+                className={vmSearchInputStyle}
               />
             </ToolbarItem>
             <ToolbarItem align={{ default: "alignEnd" }}>

@@ -1,5 +1,5 @@
 import { css } from "@emotion/css";
-import { Stack, StackItem, Title } from "@patternfly/react-core";
+import { Content, Stack, StackItem, Title } from "@patternfly/react-core";
 import type React from "react";
 import {
   formatConditionHumanSummary,
@@ -39,15 +39,15 @@ export const RuleConditionsExpandPanel: React.FC<
           <Title headingLevel="h4" size="md">
             Condition
           </Title>
-          <p className={conditionLineStyle}>
+          <Content component="p" className={conditionLineStyle}>
             {formatConditionHumanSummary(condition)}
-          </p>
+          </Content>
         </StackItem>
       ))}
       <StackItem>
-        <p className={matchRequirementStyle}>
+        <Content component="p" className={matchRequirementStyle}>
           {formatRuleMatchRequirement(rule)}
-        </p>
+        </Content>
       </StackItem>
     </Stack>
   </div>

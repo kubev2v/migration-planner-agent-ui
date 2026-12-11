@@ -720,7 +720,9 @@ export const GroupDetailPage: React.FC = () => {
                 appliances={appliancesList}
                 loading={groupAppliancesLoading}
                 error={appliancesError}
+                isActive={activeTab === REPORT_TAB.appliances}
                 agentApi={agentApi}
+                groupId={groupId}
                 vmScopeExpression={groupFilter}
                 selectedApplianceName={selectedApplianceName}
                 onClearSelectedAppliance={handleClearSelectedAppliance}
