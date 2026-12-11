@@ -1,5 +1,8 @@
 import type { VirtualMachineIssue } from "@openshift-migration-advisor/offline-analyzer-sdk";
-import { NetworkAdaptersInventoryDetails } from "@openshift-migration-advisor/shared-components";
+import {
+  NetworkAdaptersInventoryDetails,
+  VMVSphereMetadataSection,
+} from "@openshift-migration-advisor/shared-components";
 import {
   Alert,
   Breadcrumb,
@@ -43,7 +46,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useGetVMDetailQuery } from "../../../../store/api/vmsEndpoints";
 import { getSdkErrorMessage } from "../../../../store/baseQuery";
 import { formatMetric } from "./VMUtilizationMetrics";
-import { VMVSphereMetadataSection } from "./VMVSphereMetadataSection";
 
 const MB_IN_GB = 1024;
 
