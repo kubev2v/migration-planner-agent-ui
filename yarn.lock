@@ -2319,12 +2319,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"globster@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "globster@npm:1.0.0"
+"globster@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "globster@npm:1.0.1"
   dependencies:
     picomatch: "npm:^4.0.7"
-  checksum: 10c0/f76a3cdd00514861d414facd0d920c81a580c266d1332a4124c35a2c8627a081171691fc0ffee429441ccf210be969084ad6caac5f9881d18872abf6416089ff
+  checksum: 10c0/b8b0b5ce755e3e54fa44fa11ed363b8085216d386cc27487bdb11d0601fd8c7209e089482cee20ec8dcb32ed98f08f8836b725a82728abfa84d727b429c2a64c
   languageName: node
   linkType: hard
 
@@ -2752,13 +2752,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"knip@npm:^6.51.0":
-  version: 6.51.0
-  resolution: "knip@npm:6.51.0"
+"knip@npm:^6.51.1":
+  version: 6.51.1
+  resolution: "knip@npm:6.51.1"
   dependencies:
     formatly: "npm:^0.12.3"
     get-tsconfig: "npm:4.14.3"
-    globster: "npm:^1.0.0"
+    globster: "npm:^1.0.1"
     jiti: "npm:^2.7.0"
     oxc-parser: "npm:^0.161.0"
     oxc-resolver: "npm:11.24.2"
@@ -2770,7 +2770,7 @@ __metadata:
   bin:
     knip: bin/knip.js
     knip-bun: bin/knip-bun.js
-  checksum: 10c0/46cba341e263fc6d0bb000b6063a42fb20d7dbc635af41cfc6f92c64022314869f518847f8e87a4cbf50eedcd8678a868a606cdac0eb6b727ad52128ced8707c
+  checksum: 10c0/879de51532c7d2efd4d5eddb5042fb2b9ec4b340402a13b3db8b924d94d5406c9da3649e12c457b0620956d53ec1387fd667367deb8a12166c7448caa95149fb
   languageName: node
   linkType: hard
 
@@ -2970,7 +2970,7 @@ __metadata:
     "@types/react-dom": "npm:^18.3.7"
     "@vitejs/plugin-react": "npm:^6.3.1"
     jsdom: "npm:^30.1.3"
-    knip: "npm:^6.51.0"
+    knip: "npm:^6.51.1"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.4.1"
     vitest: "npm:^4.1.12"
