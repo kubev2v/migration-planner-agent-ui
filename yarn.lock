@@ -2752,9 +2752,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"knip@npm:^6.51.1":
-  version: 6.51.1
-  resolution: "knip@npm:6.51.1"
+"knip@npm:^6.52.0":
+  version: 6.52.0
+  resolution: "knip@npm:6.52.0"
   dependencies:
     formatly: "npm:^0.12.3"
     get-tsconfig: "npm:4.14.3"
@@ -2770,7 +2770,7 @@ __metadata:
   bin:
     knip: bin/knip.js
     knip-bun: bin/knip-bun.js
-  checksum: 10c0/879de51532c7d2efd4d5eddb5042fb2b9ec4b340402a13b3db8b924d94d5406c9da3649e12c457b0620956d53ec1387fd667367deb8a12166c7448caa95149fb
+  checksum: 10c0/b9f27c20c94bdaf4b9a82d30b6f7d3749944f72817ff4eed566f8bc872fec68748d925c0b1a92aef7a496d4e2dbeb09939c31a3acc3fdd3108548f860c58e4b0
   languageName: node
   linkType: hard
 
@@ -2970,7 +2970,7 @@ __metadata:
     "@types/react-dom": "npm:^18.3.7"
     "@vitejs/plugin-react": "npm:^6.3.1"
     jsdom: "npm:^30.1.3"
-    knip: "npm:^6.51.1"
+    knip: "npm:^6.52.0"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.4.1"
     vitest: "npm:^4.1.12"
