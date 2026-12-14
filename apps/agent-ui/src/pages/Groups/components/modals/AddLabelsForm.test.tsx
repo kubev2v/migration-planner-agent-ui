@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { AddLabelsForm, MAX_LABEL_LENGTH } from "./AddLabelsForm";
@@ -39,7 +39,8 @@ test("accepts a label at exactly the maximum length", async () => {
   );
 
   const input = screen.getByRole("combobox");
-  await user.type(input, maxLabel);
+  await user.click(input);
+  fireEvent.change(input, { target: { value: maxLabel } });
   await user.keyboard("{Enter}");
 
   await waitFor(() => {
@@ -60,7 +61,8 @@ test("shows an error and does not add a label that exceeds the maximum length", 
   );
 
   const input = screen.getByRole("combobox");
-  await user.type(input, tooLongLabel);
+  await user.click(input);
+  fireEvent.change(input, { target: { value: tooLongLabel } });
   await user.keyboard("{Enter}");
 
   await waitFor(() => {
@@ -86,7 +88,8 @@ test("clears the error message once the user edits the input", async () => {
   );
 
   const input = screen.getByRole("combobox");
-  await user.type(input, tooLongLabel);
+  await user.click(input);
+  fireEvent.change(input, { target: { value: tooLongLabel } });
   await user.keyboard("{Enter}");
 
   await waitFor(() => {

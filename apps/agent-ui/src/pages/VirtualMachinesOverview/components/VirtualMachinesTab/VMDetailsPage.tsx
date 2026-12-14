@@ -1,5 +1,6 @@
 import type { VirtualMachineIssue } from "@openshift-migration-advisor/agent-sdk";
 import {
+  formatBytes,
   NetworkAdaptersInventoryDetails,
   VMVSphereMetadataSection,
 } from "@openshift-migration-advisor/shared-components";
@@ -796,7 +797,7 @@ export const VMDetailsPage: React.FC<VMDetailsPageProps> = ({
                       {(vm.disks ?? []).map((disk) => (
                         <Tr key={disk.key || disk.file || `disk-${disk.bus}`}>
                           <Td>{disk.file || "—"}</Td>
-                          <Td>{disk.capacity ? `${disk.capacity} MB` : "—"}</Td>
+                          <Td>{formatBytes(disk.capacity)}</Td>
                           <Td>{disk.bus || "—"}</Td>
                           <Td>{disk.mode || "—"}</Td>
                           <Td>{disk.shared ? "Yes" : "No"}</Td>
