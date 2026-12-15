@@ -1043,6 +1043,31 @@ export function adjustInventoryForMigrationExcludedChange(
   return next;
 }
 
+type InventoryVcenterMetadataSource = {
+  vcenter_id?: string;
+  vcenter_version?: string;
+};
+
+export function getInventoryVcenterMetadata(
+  inventory:
+    | Inventory
+    | UpdateInventory
+    | CollectedInventory
+    | null
+    | undefined,
+  selectedVcenterId?: string,
+): { vcenterId?: string; vcenterVersion?: string } {
+  const source = inventory as InventoryVcenterMetadataSource | null | undefined;
+  const vcenterId =
+    selectedVcenterId && selectedVcenterId !== "all"
+      ? selectedVcenterId
+      : (source?.vcenter_id ?? undefined);
+  const rawVersion = source?.vcenter_version;
+  const vcenterVersion =
+    typeof rawVersion === "string" ? rawVersion : undefined;
+  return { vcenterId, vcenterVersion };
+}
+
 export type InventoryAggregateView = {
   infra?: Infra;
   vms?: VMs;

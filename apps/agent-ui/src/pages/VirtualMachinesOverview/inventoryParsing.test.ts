@@ -10,6 +10,7 @@ import {
   adjustInventoryForMigrationExcludedChange,
   fetchReportInventoryFromApi,
   getInventoryAggregateView,
+  getInventoryVcenterMetadata,
   inventoryFromGroupResponse,
   parseInventoryResponse,
 } from "./inventoryParsing";
@@ -139,6 +140,30 @@ describe("adjustInventoryForMigrationExcludedChange", () => {
 
     expect(getInventoryAggregateView(updated).vms?.total).toBe(4);
     expect(updated.clusters.prod.vms?.total).toBe(4);
+  });
+});
+
+describe("getInventoryVcenterMetadata", () => {
+  it("reads vcenter id from inventory when no vCenter is selected", () => {
+    expect(
+      getInventoryVcenterMetadata({
+        vcenter_id: "vc-a",
+        vcenter_version: "7.0.3.0",
+        clusters: {},
+      }),
+    ).toEqual({ vcenterId: "vc-a", vcenterVersion: "7.0.3.0" });
+  });
+
+  it("uses selected vCenter id when not all", () => {
+    expect(
+      getInventoryVcenterMetadata({ vcenter_id: "vc-a", clusters: {} }, "vc-b"),
+    ).toEqual({ vcenterId: "vc-b", vcenterVersion: undefined });
+  });
+
+  it("treats all as unscoped vCenter selection", () => {
+    expect(
+      getInventoryVcenterMetadata({ vcenter_id: "vc-a", clusters: {} }, "all"),
+    ).toEqual({ vcenterId: "vc-a", vcenterVersion: undefined });
   });
 });
 

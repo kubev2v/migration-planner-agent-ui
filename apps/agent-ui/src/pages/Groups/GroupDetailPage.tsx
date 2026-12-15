@@ -1,5 +1,6 @@
 import {
   groupRecommendationFilterExpression,
+  InventoryDetailsPanel,
   InventoryDetailsView,
   MigrationRecommendationsPanel,
   NetworkingInventoryDetails,
@@ -83,6 +84,10 @@ import {
 } from "../VirtualMachinesOverview/components/VirtualMachinesTab/vmTableShared";
 import type { VMTableFilterOptions } from "../VirtualMachinesOverview/components/VirtualMachinesTab/vmTableTypes";
 import { Header } from "../VirtualMachinesOverview/Header";
+import {
+  buildInventoryDetailsPanelModel,
+  buildNetworkingInventoryModel,
+} from "../VirtualMachinesOverview/inventoryDetailsViewModel";
 import {
   getInventoryAggregateView,
   inventoryFromGroupResponse,
@@ -430,10 +435,11 @@ export const GroupDetailPage: React.FC = () => {
     clusters: aggregateView.clusters,
     selectedClusterId,
   });
-  const inventoryScopeLabel =
-    clusterView.selectionId === "all"
-      ? "Entire environment"
-      : clusterView.selectionLabel;
+  const inventoryDetailsPanel = buildInventoryDetailsPanelModel(
+    clusterView,
+    inventory,
+  );
+  const networkingInventory = buildNetworkingInventoryModel(clusterView);
   const { totalVMs, totalClusters } = getFleetHeaderCounts(aggregateView);
 
   const clusterSelectDisabled = clusterView.clusterOptions.length <= 1;
@@ -633,12 +639,22 @@ export const GroupDetailPage: React.FC = () => {
           >
             <TabContentBody hasPadding>
               <InventoryDetailsView>
-                {clusterView.viewInfra ? (
-                  <NetworkingInventoryDetails
-                    key={`group-inventory-networking-${clusterView.selectionId}`}
-                    networks={clusterView.viewInfra.networks}
-                    scopeLabel={inventoryScopeLabel}
-                  />
+                {inventoryDetailsPanel && networkingInventory ? (
+                  <Stack hasGutter>
+                    <StackItem>
+                      <InventoryDetailsPanel
+                        key={inventoryDetailsPanel.key}
+                        {...inventoryDetailsPanel.props}
+                      />
+                    </StackItem>
+                    <StackItem>
+                      <NetworkingInventoryDetails
+                        key={networkingInventory.key}
+                        networks={networkingInventory.networks}
+                        scopeLabel={networkingInventory.scopeLabel}
+                      />
+                    </StackItem>
+                  </Stack>
                 ) : (
                   <AppEmptyState
                     titleText="Network inventory is not available for this group yet"
