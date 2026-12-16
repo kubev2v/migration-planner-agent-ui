@@ -1,5 +1,6 @@
 import {
   ChartExportProvider,
+  InventoryDetailsPanel,
   InventoryDetailsView,
   MigrationRecommendationsPanel,
   NetworkingInventoryDetails,
@@ -68,6 +69,10 @@ import {
 } from "./components/VirtualMachinesTab/vmTableShared";
 import type { VMTableFilterOptions } from "./components/VirtualMachinesTab/vmTableTypes";
 import { Header } from "./Header";
+import {
+  buildInventoryDetailsPanelModel,
+  buildNetworkingInventoryModel,
+} from "./inventoryDetailsViewModel";
 import { getInventoryAggregateView } from "./inventoryParsing";
 import { OverviewReportHeader, ReportPageHeader } from "./ReportPageHeader";
 import {
@@ -369,10 +374,12 @@ export const ReportContainer: React.FC = () => {
     clusters: aggregateView.clusters,
     selectedClusterId,
   });
-  const inventoryScopeLabel =
-    clusterView.selectionId === "all"
-      ? "Entire environment"
-      : clusterView.selectionLabel;
+  const inventoryDetailsPanel = buildInventoryDetailsPanelModel(
+    clusterView,
+    inventory,
+    selectedVcenterId,
+  );
+  const networkingInventory = buildNetworkingInventoryModel(clusterView);
   const { totalVMs, totalClusters } = getFleetHeaderCounts(aggregateView);
 
   const clusterSelectDisabled = clusterView.clusterOptions.length <= 1;
@@ -650,12 +657,22 @@ export const ReportContainer: React.FC = () => {
           >
             <TabContentBody hasPadding>
               <InventoryDetailsView>
-                {clusterView.viewInfra ? (
-                  <NetworkingInventoryDetails
-                    key={`inventory-networking-${clusterView.selectionId}`}
-                    networks={clusterView.viewInfra.networks}
-                    scopeLabel={inventoryScopeLabel}
-                  />
+                {inventoryDetailsPanel && networkingInventory ? (
+                  <Stack hasGutter>
+                    <StackItem>
+                      <InventoryDetailsPanel
+                        key={inventoryDetailsPanel.key}
+                        {...inventoryDetailsPanel.props}
+                      />
+                    </StackItem>
+                    <StackItem>
+                      <NetworkingInventoryDetails
+                        key={networkingInventory.key}
+                        networks={networkingInventory.networks}
+                        scopeLabel={networkingInventory.scopeLabel}
+                      />
+                    </StackItem>
+                  </Stack>
                 ) : (
                   <AppEmptyState
                     titleText={
