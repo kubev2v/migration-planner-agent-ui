@@ -150,7 +150,9 @@ export const UnmatchedAppliancesPanel: React.FC<
             <ToolbarItem>
               <Select
                 className={evaluationFilterStyle}
+                isOpen={isEvaluationFilterOpen}
                 selected={evaluationFilter}
+                aria-label="Filter by rule evaluation"
                 onSelect={(_event, selection) => {
                   setEvaluationFilter(
                     selection as UnmatchedListEvaluationFilter,
@@ -162,6 +164,7 @@ export const UnmatchedAppliancesPanel: React.FC<
                 toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
                   <MenuToggle
                     ref={toggleRef}
+                    aria-label="Filter by rule evaluation"
                     onClick={() => setIsEvaluationFilterOpen((open) => !open)}
                     isExpanded={isEvaluationFilterOpen}
                   >
