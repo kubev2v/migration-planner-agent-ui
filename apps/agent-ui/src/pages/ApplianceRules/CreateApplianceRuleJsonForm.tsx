@@ -12,11 +12,18 @@ import type React from "react";
 import { useEffect } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import * as yup from "yup";
+import {
+  APPLIANCE_RULE_OSV_VERDICTS,
+  type ApplianceRuleMaxConfidence,
+} from "../VirtualMachinesOverview/components/ApplicationsTab/applianceRulesApi";
 
 const REQUIRED_FIELD_ERROR = "Enter a value for this required field.";
 const CONDITION_VALUE_ERROR = "Enter a value or remove this rule condition.";
-const CONFIDENCE_LEVELS = ["low", "medium", "high"];
-const OSV_VERDICTS = ["blocked", "conditional", "supported", "unknown"];
+const CONFIDENCE_LEVELS: ApplianceRuleMaxConfidence[] = [
+  "low",
+  "medium",
+  "high",
+];
 
 interface CreateApplianceRuleJsonFormProps {
   initialJson: string;
@@ -50,8 +57,12 @@ function validateRuleDefinition(value: unknown): string[] {
   if (!hasText(value.vendor)) {
     errors.push(`vendor: ${REQUIRED_FIELD_ERROR}`);
   }
-  if (!CONFIDENCE_LEVELS.includes(String(value.max_confidence))) {
-    errors.push("confidence: Select a confidence level.");
+  const maxConfidence = value.max_confidence;
+  if (
+    typeof maxConfidence !== "string" ||
+    !CONFIDENCE_LEVELS.includes(maxConfidence as ApplianceRuleMaxConfidence)
+  ) {
+    errors.push("max_confidence: Select a confidence level.");
   }
 
   if (!Array.isArray(value.conditions) || value.conditions.length === 0) {
@@ -73,8 +84,16 @@ function validateRuleDefinition(value: unknown): string[] {
     });
   }
 
-  if (!OSV_VERDICTS.includes(String(value.osv_verdict))) {
-    errors.push("osv_verdict: Select a migration readiness verdict.");
+  const osvVerdict = value.osv_verdict;
+  if (
+    typeof osvVerdict !== "string" ||
+    !APPLIANCE_RULE_OSV_VERDICTS.includes(
+      osvVerdict as (typeof APPLIANCE_RULE_OSV_VERDICTS)[number],
+    )
+  ) {
+    errors.push(
+      "osv_verdict: Must be blocked, conditional, supported, or unknown.",
+    );
   }
 
   const conditionCount = Array.isArray(value.conditions)
@@ -182,25 +201,23 @@ export const CreateApplianceRuleJsonForm: React.FC<
           </StackItem>
           <StackItem>
             <FormGroup isActionGroup>
-              <div className="pf-v6-c-form__actions">
-                <Button
-                  form="add-appliance-rule-form"
-                  type="submit"
-                  variant="primary"
-                  isLoading={isLoading}
-                  isDisabled={isLoading}
-                >
-                  Create rule
-                </Button>
-                <Button
-                  type="button"
-                  variant="link"
-                  onClick={onCancel}
-                  isDisabled={isLoading}
-                >
-                  Cancel
-                </Button>
-              </div>
+              <Button
+                form="add-appliance-rule-form"
+                type="submit"
+                variant="primary"
+                isLoading={isLoading}
+                isDisabled={isLoading}
+              >
+                Create rule
+              </Button>
+              <Button
+                type="button"
+                variant="link"
+                onClick={onCancel}
+                isDisabled={isLoading}
+              >
+                Cancel
+              </Button>
             </FormGroup>
           </StackItem>
         </Stack>

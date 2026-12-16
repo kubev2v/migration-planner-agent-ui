@@ -352,13 +352,6 @@ export const GroupDetailPage: React.FC = () => {
     [handleNavigateToVMFilters],
   );
 
-  const handleViewApplianceInVmList = useCallback(
-    (applianceName: string) => {
-      handleNavigateToVMFilters({ products: [applianceName] });
-    },
-    [handleNavigateToVMFilters],
-  );
-
   const handleConcernClick = useCallback(
     (concernLabel: string) => {
       handleNavigateToVMFilters({ concernLabels: [concernLabel] });
@@ -720,12 +713,13 @@ export const GroupDetailPage: React.FC = () => {
                 appliances={appliancesList}
                 loading={groupAppliancesLoading}
                 error={appliancesError}
+                isActive={activeTab === REPORT_TAB.appliances}
                 agentApi={agentApi}
+                groupId={groupId}
                 vmScopeExpression={groupFilter}
                 selectedApplianceName={selectedApplianceName}
                 onClearSelectedAppliance={handleClearSelectedAppliance}
                 onNavigateToVm={handleNavigateToVm}
-                onViewInVmList={handleViewApplianceInVmList}
               />
             </TabContentBody>
           </TabContent>

@@ -3,7 +3,10 @@ import type {
   ApplianceRule,
   ApplianceRuleOsvVerdict,
 } from "./applianceRulesApi";
-import type { ApplianceOverview } from "./appliancesApi";
+import {
+  type ApplianceOverview,
+  migrationReadinessToOsvVerdict,
+} from "./appliancesApi";
 import { matchesSearch } from "./applicationFilters";
 
 export interface ApplianceFilterState {
@@ -74,13 +77,16 @@ export function filterAppliances(
 
       const rule = ruleByName?.get(appliance.name);
       if (selectedCategories.size > 0) {
-        const category = rule?.category?.trim() || "—";
+        const category =
+          appliance.category?.trim() || rule?.category?.trim() || "—";
         if (!selectedCategories.has(category)) {
           return false;
         }
       }
       if (selectedReadiness.size > 0) {
-        const verdict = rule?.osv_verdict ?? "unknown";
+        const verdict = appliance.migrationReadiness
+          ? migrationReadinessToOsvVerdict(appliance.migrationReadiness)
+          : (rule?.osv_verdict ?? "unknown");
         if (!selectedReadiness.has(verdict)) {
           return false;
         }

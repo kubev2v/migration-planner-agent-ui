@@ -4,8 +4,10 @@ import {
   clusterSelectionExpression,
   filtersToByExpression,
   filtersToSearchParams,
+  REPORT_INCLUSION_ALL_EXPRESSION,
   scopeSelectionExpression,
   searchParamsToFilters,
+  shouldScopeUnmatchedVmsToVmList,
   vcenterSelectionExpression,
   withDefaultReportInclusion,
 } from "./vmFilters";
@@ -263,6 +265,29 @@ describe("filtersToByExpression reportInclusion", () => {
         search: "web",
       }),
     ).toBe("name like 'web' and migration_excluded = false");
+  });
+});
+
+describe("shouldScopeUnmatchedVmsToVmList", () => {
+  it("skips intersection when scope is only the default report-inclusion workaround", () => {
+    expect(shouldScopeUnmatchedVmsToVmList(undefined)).toBe(false);
+    expect(shouldScopeUnmatchedVmsToVmList("")).toBe(false);
+    expect(
+      shouldScopeUnmatchedVmsToVmList(REPORT_INCLUSION_ALL_EXPRESSION),
+    ).toBe(false);
+  });
+
+  it("scopes unmatched VMs when cluster, vCenter, or table filters are present", () => {
+    expect(
+      shouldScopeUnmatchedVmsToVmList(
+        buildScopedVmByExpression({ search: "web" }, "all"),
+      ),
+    ).toBe(true);
+    expect(
+      shouldScopeUnmatchedVmsToVmList(
+        buildScopedVmByExpression({}, "cluster-fb55d09a08ee0c0f"),
+      ),
+    ).toBe(true);
   });
 });
 

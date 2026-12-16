@@ -1,5 +1,8 @@
 import type { DefaultApiInterface } from "../../../../api/agentApi";
-import { combineFilterExpressions } from "../../../Groups/utils/groupFilters";
+import {
+  combineFilterExpressions,
+  vmIdsToFilterExpression,
+} from "../../../Groups/utils/groupFilters";
 import {
   buildVmGroupMembership,
   mergeVmGroupItems,
@@ -18,21 +21,28 @@ export function applianceFilterExpression(applianceName: string): string {
 export function applianceDrawerByExpression(
   applianceName: string,
   scopeExpression?: string,
+  vmIds?: string[],
 ): string | undefined {
-  return combineFilterExpressions(
-    applianceFilterExpression(applianceName),
-    scopeExpression,
-  );
+  const applianceExpression =
+    vmIds && vmIds.length > 0
+      ? vmIdsToFilterExpression(vmIds)
+      : applianceFilterExpression(applianceName);
+  return combineFilterExpressions(applianceExpression, scopeExpression);
 }
 
 export async function fetchApplianceDrawerVms(
   agentApi: DefaultApiInterface,
   applianceName: string,
   scopeExpression?: string,
+  vmIds?: string[],
 ): Promise<VirtualMachineWithGroupItems[]> {
   const [vms, membership] = await Promise.all([
     fetchAllMatchingVms(agentApi, {
-      byExpression: applianceDrawerByExpression(applianceName, scopeExpression),
+      byExpression: applianceDrawerByExpression(
+        applianceName,
+        scopeExpression,
+        vmIds,
+      ),
     }),
     buildVmGroupMembership(agentApi),
   ]);

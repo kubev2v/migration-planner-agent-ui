@@ -1,9 +1,10 @@
-import type {
-  ApplianceRule,
-  ApplianceRuleCondition,
-  ApplianceRuleMaxConfidence,
-  ApplianceRuleOsvVerdict,
-  ApplianceRuleRequest,
+import {
+  APPLIANCE_RULE_OSV_VERDICTS,
+  type ApplianceRule,
+  type ApplianceRuleCondition,
+  type ApplianceRuleMaxConfidence,
+  type ApplianceRuleOsvVerdict,
+  type ApplianceRuleRequest,
 } from "./applianceRulesApi";
 
 export type RuleConditionField =
@@ -80,6 +81,51 @@ export const APPLIANCE_VENDOR_OPTIONS = [
   "VMware",
 ] as const;
 
+/** Built-in / agent rule vendor strings that differ from create-form options. */
+const RULE_VENDOR_ALIASES: Record<string, string> = {
+  "Dell EMC": "Dell Technologies",
+};
+
+/** Built-in / agent rule categories that differ from create-form options. */
+const RULE_CATEGORY_ALIASES: Record<string, string> = {
+  Storage: "Storage / backup / data protection",
+  Management: "Virtualization management",
+};
+
+export function coerceVendorForForm(vendor: string): string {
+  const trimmed = vendor.trim();
+  if (!trimmed) {
+    return "";
+  }
+  if ((APPLIANCE_VENDOR_OPTIONS as readonly string[]).includes(trimmed)) {
+    return trimmed;
+  }
+  return RULE_VENDOR_ALIASES[trimmed] ?? trimmed;
+}
+
+export function coerceCategoryForForm(category: string): string {
+  const trimmed = category.trim();
+  if (!trimmed) {
+    return "";
+  }
+  if ((APPLIANCE_CATEGORY_OPTIONS as readonly string[]).includes(trimmed)) {
+    return trimmed;
+  }
+  return RULE_CATEGORY_ALIASES[trimmed] ?? trimmed;
+}
+
+/** Ensures FormSelect can show values from cloned or built-in rules. */
+export function selectOptionsWithValue(
+  base: { value: string; label: string }[],
+  value: string | undefined,
+): { value: string; label: string }[] {
+  const trimmed = value?.trim();
+  if (!trimmed || base.some((option) => option.value === trimmed)) {
+    return base;
+  }
+  return [...base, { value: trimmed, label: trimmed }];
+}
+
 export const RULE_CONDITION_FIELD_OPTIONS: {
   value: RuleConditionField;
   label: string;
@@ -93,16 +139,24 @@ export const RULE_CONDITION_FIELD_OPTIONS: {
   { value: "nested_hv", label: "Nested virtualization" },
 ];
 
-const FIELD_TO_EXPRESSION_ATTRIBUTE: Partial<
-  Record<RuleConditionField, string>
-> = {
+/**
+ * Left-hand identifiers in stored expressions. These match legacy built-in rules
+ * (`Name`, `NICCount`, …) and resolve on current agents via expression tags or
+ * struct field names. Condition `name` in the API payload stays snake_case.
+ */
+const EXPRESSION_LHS_BY_FIELD: Record<RuleConditionField, string> = {
   vapp_product: "Name",
   annotation: "Annotation",
   name: "Name",
   guest_id: "GuestID",
+  disk_geometry_mib: "disk_geometry",
   nic_count: "NICCount",
   nested_hv: "NestedHVEnabled",
 };
+
+function expressionAttributeForField(field: RuleConditionField): string {
+  return EXPRESSION_LHS_BY_FIELD[field];
+}
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -129,6 +183,18 @@ function defaultOperatorForField(
     field === "nested_hv"
     ? "equals"
     : "contains";
+}
+
+function parseNicCountOperator(
+  expressionOperator: string,
+): RuleConditionOperator | null {
+  if (expressionOperator === "=") {
+    return "equals";
+  }
+  if (["<", "<=", ">", ">="].includes(expressionOperator)) {
+    return expressionOperator as RuleConditionOperator;
+  }
+  return null;
 }
 
 function unescapeRegexPattern(pattern: string): string {
@@ -188,11 +254,14 @@ export function parseExpressionToConditionForm(
   if (field === "nic_count") {
     const numericMatch = /^\w+\s*(>=|<=|=|>|<)\s*(\d+)$/.exec(expression);
     if (numericMatch) {
-      return newRuleConditionFormState({
-        field,
-        operator: numericMatch[1] as RuleConditionOperator,
-        value: numericMatch[2],
-      });
+      const operator = parseNicCountOperator(numericMatch[1]);
+      if (operator) {
+        return newRuleConditionFormState({
+          field,
+          operator,
+          value: numericMatch[2],
+        });
+      }
     }
   }
 
@@ -248,8 +317,8 @@ export function ruleRequestToFormState(
 ): CreateRuleFormState {
   return {
     applianceName: request.name,
-    category: request.category,
-    vendor: request.vendor,
+    category: coerceCategoryForForm(request.category),
+    vendor: coerceVendorForForm(request.vendor),
     minMatched: Number(request.min_matched) || 1,
     maxConfidence: request.max_confidence,
     osvVerdict: request.osv_verdict,
@@ -265,7 +334,7 @@ export function buildExpression(
   value: string,
 ): string {
   const trimmed = value.trim();
-  const attribute = FIELD_TO_EXPRESSION_ATTRIBUTE[field] ?? "Value";
+  const attribute = expressionAttributeForField(field);
   if (field === "nic_count") {
     const numericOperator = [">", ">=", "<", "<="].includes(operator)
       ? operator
@@ -354,6 +423,14 @@ export function parseRuleRequestJson(jsonText: string): ApplianceRuleRequest {
   }
   if (!Array.isArray(parsed.conditions) || parsed.conditions.length === 0) {
     throw new Error("At least one condition is required.");
+  }
+  if (
+    !parsed.osv_verdict ||
+    !APPLIANCE_RULE_OSV_VERDICTS.includes(parsed.osv_verdict)
+  ) {
+    throw new Error(
+      "osv_verdict must be blocked, conditional, supported, or unknown.",
+    );
   }
   return parsed;
 }

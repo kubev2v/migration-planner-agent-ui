@@ -12,8 +12,6 @@ import {
   Dropdown,
   DropdownItem,
   DropdownList,
-  Flex,
-  FlexItem,
   Grid,
   GridItem,
   Label,
@@ -29,12 +27,7 @@ import {
   ToolbarGroup,
   ToolbarItem,
 } from "@patternfly/react-core";
-import {
-  AngleDownIcon,
-  AngleRightIcon,
-  CloudServerIcon,
-  SearchIcon,
-} from "@patternfly/react-icons";
+import { CloudServerIcon, SearchIcon } from "@patternfly/react-icons";
 import {
   ExpandableRowContent,
   Table,
@@ -67,9 +60,12 @@ import {
 import { AddLabelsModal } from "../../../Groups/components/modals/AddLabelsModal";
 import { AddToGroupModal } from "../../../Groups/components/modals/AddToGroupModal";
 import { CreateGroupFromSelectionModal } from "../../../Groups/components/modals/CreateGroupFromSelectionModal";
-import { ApplianceConfidenceHelpPopover } from "./ApplianceConfidenceHelpPopover";
 import { ApplianceDetectedVmsExpandPanel } from "./ApplianceDetectedVmsExpandPanel";
-import { ApplicationVmsDrawer } from "./ApplicationVmsDrawer";
+import {
+  ApplianceVmDetectionDetailsDrawer,
+  type ApplianceVmDetectionDrawerContext,
+} from "./ApplianceVmDetectionDetailsDrawer";
+import { CONFIDENCE_HELP_TOOLTIP } from "./applianceConfidence";
 import {
   filterAppliances,
   getUniqueApplianceCategories,
@@ -83,33 +79,39 @@ import type {
   ApplianceRule,
   ApplianceRuleOsvVerdict,
 } from "./applianceRulesApi";
-import type {
-  ApplianceDetectionResult,
-  ApplianceOverview,
+import {
+  type ApplianceOverview,
+  getApplianceRowKey,
+  migrationReadinessToOsvVerdict,
+  type UndetectedVm,
 } from "./appliancesApi";
-import { applianceToDrawerApplication } from "./applianceToDrawer";
 import {
   getApplianceConfidenceDisplay,
   getApplicationVendorDisplay,
 } from "./applicationDisplay";
 import { paginateItems } from "./applicationFilters";
+import { detectionRulesExpandableTableStyle } from "./detectionResultsTableStyles";
 import { UnmatchedAppliancesPanel } from "./UnmatchedAppliancesPanel";
+import {
+  VmRuleEvaluationDetailsDrawer,
+  type VmRuleEvaluationDrawerContext,
+} from "./VmRuleEvaluationDetailsDrawer";
 
 interface DetectedAppliancesTabProps {
   appliances: ApplianceOverview[];
   rules: ApplianceRule[];
   loading?: boolean;
   error?: string | null;
-  detectionCoverage?: ApplianceDetectionResult;
-  detectionLoading?: boolean;
-  detectionError?: string | null;
-  onRetryDetection?: () => void;
+  unmatchedVmCount?: number;
+  unmatchedVms?: UndetectedVm[];
+  unmatchedLoading?: boolean;
+  unmatchedError?: string | null;
+  onRetryUnmatched?: () => void;
   agentApi?: DefaultApiInterface;
   vmScopeExpression?: string;
   selectedApplianceName?: string | null;
   onClearSelectedAppliance?: () => void;
   onNavigateToVm?: (vmId: string) => void;
-  onViewInVmList?: (applianceName: string) => void;
 }
 
 function countPotentialApplianceVms(appliances: ApplianceOverview[]): number {
@@ -122,33 +124,21 @@ function countPotentialApplianceVms(appliances: ApplianceOverview[]): number {
   return ids.size;
 }
 
-function collectVmIdsFromAppliances(
-  applianceList: ApplianceOverview[],
-): string[] {
-  const ids = new Set<string>();
-  for (const appliance of applianceList) {
-    for (const vm of appliance.vms) {
-      ids.add(vm.id);
-    }
-  }
-  return [...ids];
-}
-
 export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
   appliances,
   rules,
   loading = false,
   error = null,
-  detectionCoverage,
-  detectionLoading = false,
-  detectionError = null,
-  onRetryDetection,
+  unmatchedVmCount = 0,
+  unmatchedVms = [],
+  unmatchedLoading = false,
+  unmatchedError = null,
+  onRetryUnmatched,
   agentApi,
   vmScopeExpression,
   selectedApplianceName = null,
   onClearSelectedAppliance,
   onNavigateToVm,
-  onViewInVmList,
 }) => {
   const [resultsView, setResultsView] = useState<"detected" | "unmatched">(
     "detected",
@@ -173,8 +163,13 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
   const [expandedApplianceNames, setExpandedApplianceNames] = useState<
     Set<string>
   >(() => new Set());
-  const [drawerAppliance, setDrawerAppliance] =
-    useState<ApplianceOverview | null>(null);
+  const [selectedVmIds, setSelectedVmIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [detectionDrawerContext, setDetectionDrawerContext] =
+    useState<ApplianceVmDetectionDrawerContext | null>(null);
+  const [unmatchedVmDrawerContext, setUnmatchedVmDrawerContext] =
+    useState<VmRuleEvaluationDrawerContext | null>(null);
   const [isAddLabelsModalOpen, setIsAddLabelsModalOpen] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
   const [isAddToGroupModalOpen, setIsAddToGroupModalOpen] = useState(false);
@@ -202,15 +197,24 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
     [rules],
   );
 
+  const closeDetectionDrawer = useCallback(() => {
+    setDetectionDrawerContext(null);
+  }, []);
+
+  const closeUnmatchedVmDrawer = useCallback(() => {
+    setUnmatchedVmDrawerContext(null);
+  }, []);
+
   const closeDrawer = useCallback(() => {
-    setDrawerAppliance(null);
+    closeDetectionDrawer();
     onClearSelectedAppliance?.();
-  }, [onClearSelectedAppliance]);
+  }, [closeDetectionDrawer, onClearSelectedAppliance]);
 
   const resetPage = useCallback(() => setPage(1), []);
 
   const clearApplianceSelection = useCallback(() => {
     setSelectedApplianceNames(new Set());
+    setSelectedVmIds(new Set());
   }, []);
 
   const filterAttributes = useMemo((): AttributeValueFilterAttribute[] => {
@@ -362,52 +366,114 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
     [filteredAppliances, page, pageSize],
   );
 
-  const pageApplianceNames = useMemo(
-    () => paginatedAppliances.map((appliance) => appliance.name),
+  const pageApplianceKeys = useMemo(
+    () => paginatedAppliances.map(getApplianceRowKey),
     [paginatedAppliances],
   );
-  const allFilteredApplianceNames = useMemo(
-    () => filteredAppliances.map((appliance) => appliance.name),
+  const allFilteredApplianceKeys = useMemo(
+    () => filteredAppliances.map(getApplianceRowKey),
     [filteredAppliances],
   );
   const allPageAppliancesSelected =
-    pageApplianceNames.length > 0 &&
-    pageApplianceNames.every((name) => selectedApplianceNames.has(name));
+    pageApplianceKeys.length > 0 &&
+    pageApplianceKeys.every((key) => selectedApplianceNames.has(key));
   const somePageAppliancesSelected =
-    pageApplianceNames.some((name) => selectedApplianceNames.has(name)) &&
+    pageApplianceKeys.some((key) => selectedApplianceNames.has(key)) &&
     !allPageAppliancesSelected;
 
-  const selectedAppliancesForActions = useMemo(
-    () =>
-      filteredAppliances.filter((appliance) =>
-        selectedApplianceNames.has(appliance.name),
-      ),
-    [filteredAppliances, selectedApplianceNames],
-  );
-
   const selectedVmIdsForActions = useMemo(
-    () => collectVmIdsFromAppliances(selectedAppliancesForActions),
-    [selectedAppliancesForActions],
+    () => [...selectedVmIds],
+    [selectedVmIds],
   );
 
-  const selectApplianceNames = useCallback((names: string[]) => {
-    setSelectedApplianceNames(new Set(names));
-  }, []);
+  const selectApplianceNames = useCallback(
+    (names: string[]) => {
+      setSelectedApplianceNames(new Set(names));
+      const vmIds = new Set<string>();
+      for (const key of names) {
+        const appliance = filteredAppliances.find(
+          (entry) => getApplianceRowKey(entry) === key,
+        );
+        if (!appliance) {
+          continue;
+        }
+        for (const vm of appliance.vms) {
+          vmIds.add(vm.id);
+        }
+      }
+      setSelectedVmIds(vmIds);
+    },
+    [filteredAppliances],
+  );
 
   const toggleApplianceSelected = useCallback(
-    (name: string, isSelected: boolean) => {
+    (appliance: ApplianceOverview, isSelected: boolean) => {
+      const rowKey = getApplianceRowKey(appliance);
       setSelectedApplianceNames((current) => {
         const next = new Set(current);
         if (isSelected) {
-          next.add(name);
+          next.add(rowKey);
         } else {
-          next.delete(name);
+          next.delete(rowKey);
+        }
+        return next;
+      });
+      setSelectedVmIds((current) => {
+        const next = new Set(current);
+        for (const vm of appliance.vms) {
+          if (isSelected) {
+            next.add(vm.id);
+          } else {
+            next.delete(vm.id);
+          }
         }
         return next;
       });
     },
     [],
   );
+
+  const toggleVmSelected = useCallback(
+    (vmId: string, appliance: ApplianceOverview, isSelected: boolean) => {
+      setSelectedVmIds((current) => {
+        const next = new Set(current);
+        if (isSelected) {
+          next.add(vmId);
+        } else {
+          next.delete(vmId);
+        }
+        const rowKey = getApplianceRowKey(appliance);
+        const allSelected = appliance.vms.every((vm) => next.has(vm.id));
+        setSelectedApplianceNames((names) => {
+          const updated = new Set(names);
+          if (allSelected) {
+            updated.add(rowKey);
+          } else {
+            updated.delete(rowKey);
+          }
+          return updated;
+        });
+        return next;
+      });
+    },
+    [],
+  );
+
+  const openMatchingRulesDrawer = useCallback(
+    (context: ApplianceVmDetectionDrawerContext) => {
+      setUnmatchedVmDrawerContext(null);
+      setDetectionDrawerContext(context);
+    },
+    [],
+  );
+
+  const openUnmatchedVmRuleEvaluation = useCallback((vm: UndetectedVm) => {
+    setDetectionDrawerContext(null);
+    setUnmatchedVmDrawerContext({
+      vmId: vm.id,
+      vmName: vm.name,
+    });
+  }, []);
 
   const clearAllFilters = useCallback(() => {
     closeDrawer();
@@ -455,8 +521,10 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
     if (!agentApi) {
       return;
     }
+    closeDetectionDrawer();
+    closeUnmatchedVmDrawer();
     setResultsView("unmatched");
-  }, [agentApi]);
+  }, [agentApi, closeDetectionDrawer, closeUnmatchedVmDrawer]);
 
   const toggleApplianceExpanded = useCallback((name: string) => {
     setExpandedApplianceNames((current) => {
@@ -478,7 +546,11 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
       (entry) => entry.name === selectedApplianceName,
     );
     if (appliance) {
-      setDrawerAppliance(appliance);
+      setExpandedApplianceNames((current) => {
+        const next = new Set(current);
+        next.add(getApplianceRowKey(appliance));
+        return next;
+      });
     }
   }, [appliances, loading, selectedApplianceName]);
 
@@ -487,28 +559,9 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
       return;
     }
     setExpandedApplianceNames(
-      new Set(filteredAppliances.map((appliance) => appliance.name)),
+      new Set(filteredAppliances.map(getApplianceRowKey)),
     );
   }, [vmNameSearch, filteredAppliances]);
-
-  const unmatchedVmCount = detectionCoverage?.undetectedVmCount ?? 0;
-  const unmatchedVms = detectionCoverage?.undetectedVms ?? [];
-
-  const handleAddLabels = useCallback((vmIds: string[]) => {
-    setActionError(null);
-    setActionVmIds(vmIds);
-    setIsAddLabelsModalOpen(true);
-  }, []);
-
-  const handleCreateGroup = useCallback((vmIds: string[]) => {
-    setActionVmIds(vmIds);
-    setIsCreateGroupModalOpen(true);
-  }, []);
-
-  const handleAddToGroup = useCallback((vmIds: string[]) => {
-    setActionVmIds(vmIds);
-    setIsAddToGroupModalOpen(true);
-  }, []);
 
   const handleSubmitLabels = useCallback(
     async (labelsToAdd: string[], _labelsToRemove: string[]) => {
@@ -533,104 +586,108 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
     [actionVmIds, agentApi, updateVMLabels],
   );
 
-  const panelContent = drawerAppliance ? (
-    <ApplicationVmsDrawer
-      key={drawerAppliance.name}
-      application={applianceToDrawerApplication(drawerAppliance)}
+  const panelContent = detectionDrawerContext ? (
+    <ApplianceVmDetectionDetailsDrawer
+      key={detectionDrawerContext.vmId}
+      context={detectionDrawerContext}
       agentApi={agentApi}
-      scopeExpression={vmScopeExpression}
-      matchKind="appliance"
-      onClose={closeDrawer}
-      onNavigateToVm={onNavigateToVm}
-      onViewInVmList={onViewInVmList}
-      onAddLabels={agentApi ? handleAddLabels : undefined}
-      onCreateGroup={agentApi ? handleCreateGroup : undefined}
-      onAddToGroup={agentApi ? handleAddToGroup : undefined}
+      onClose={closeDetectionDrawer}
+    />
+  ) : unmatchedVmDrawerContext ? (
+    <VmRuleEvaluationDetailsDrawer
+      key={unmatchedVmDrawerContext.vmId}
+      context={unmatchedVmDrawerContext}
+      agentApi={agentApi}
+      onClose={closeUnmatchedVmDrawer}
     />
   ) : null;
 
+  const isDrawerExpanded =
+    detectionDrawerContext !== null || unmatchedVmDrawerContext !== null;
+
   return (
     <>
-      <Drawer isExpanded={drawerAppliance !== null} position="end">
-        <DrawerContent panelContent={panelContent}>
-          <DrawerContentBody>
-            <Stack hasGutter>
-              {detectionError && resultsView === "detected" ? (
-                <StackItem>
-                  <Alert
-                    variant="danger"
-                    title="Unable to load appliance detection coverage"
-                    actionLinks={
-                      onRetryDetection ? (
-                        <Button
-                          variant="link"
-                          onClick={onRetryDetection}
-                          isInline
-                        >
-                          Retry
-                        </Button>
-                      ) : undefined
-                    }
-                  >
-                    {detectionError}
-                  </Alert>
-                </StackItem>
-              ) : null}
-              <StackItem>
-                <Grid hasGutter>
-                  <GridItem sm={12} md={6}>
-                    <Card isCompact isFullHeight>
-                      <CardTitle>Potential appliance VMs</CardTitle>
-                      <CardBody>
-                        <Title headingLevel="h3" size="4xl">
-                          {potentialApplianceVms}
-                        </Title>
-                      </CardBody>
-                    </Card>
-                  </GridItem>
-                  <GridItem sm={12} md={6}>
-                    <Card isCompact isFullHeight>
-                      <CardTitle>VMs without rule matches</CardTitle>
-                      <CardBody>
-                        {detectionLoading ? (
-                          <Spinner
-                            size="md"
-                            aria-label="Loading unmatched VM count"
-                          />
-                        ) : detectionError ? (
-                          <Title headingLevel="h3" size="4xl">
-                            —
-                          </Title>
-                        ) : canOpenUnmatchedVmList && unmatchedVmCount > 0 ? (
-                          <Button
-                            variant="link"
-                            isInline
-                            onClick={openUnmatchedView}
-                            className="pf-v6-u-p-0"
-                          >
-                            <Title headingLevel="h3" size="4xl">
-                              {unmatchedVmCount}
-                            </Title>
-                          </Button>
-                        ) : (
-                          <Title headingLevel="h3" size="4xl">
-                            {unmatchedVmCount}
-                          </Title>
-                        )}
-                      </CardBody>
-                    </Card>
-                  </GridItem>
-                </Grid>
-              </StackItem>
+      <Stack hasGutter>
+        {unmatchedError && resultsView === "detected" ? (
+          <StackItem>
+            <Alert
+              variant="danger"
+              title="Unable to load unmatched virtual machines"
+              actionLinks={
+                onRetryUnmatched ? (
+                  <Button variant="link" onClick={onRetryUnmatched} isInline>
+                    Retry
+                  </Button>
+                ) : undefined
+              }
+            >
+              {unmatchedError}
+            </Alert>
+          </StackItem>
+        ) : null}
+        <StackItem>
+          <Grid hasGutter>
+            <GridItem sm={12} md={6}>
+              <Card isCompact isFullHeight>
+                <CardTitle>Potential appliance VMs</CardTitle>
+                <CardBody>
+                  <Title headingLevel="h3" size="4xl">
+                    {potentialApplianceVms}
+                  </Title>
+                </CardBody>
+              </Card>
+            </GridItem>
+            <GridItem sm={12} md={6}>
+              <Card isCompact isFullHeight>
+                <CardTitle>VMs without rule matches</CardTitle>
+                <CardBody>
+                  {unmatchedLoading ? (
+                    <Spinner
+                      size="md"
+                      aria-label="Loading unmatched VM count"
+                    />
+                  ) : unmatchedError ? (
+                    <Title headingLevel="h3" size="4xl">
+                      —
+                    </Title>
+                  ) : canOpenUnmatchedVmList && unmatchedVmCount > 0 ? (
+                    <Button
+                      variant="link"
+                      isInline
+                      onClick={openUnmatchedView}
+                      className="pf-v6-u-p-0"
+                    >
+                      <Title headingLevel="h3" size="4xl">
+                        {unmatchedVmCount}
+                      </Title>
+                    </Button>
+                  ) : (
+                    <Title headingLevel="h3" size="4xl">
+                      {unmatchedVmCount}
+                    </Title>
+                  )}
+                </CardBody>
+              </Card>
+            </GridItem>
+          </Grid>
+        </StackItem>
 
+        <Drawer isExpanded={isDrawerExpanded} isInline position="end">
+          <DrawerContent panelContent={panelContent}>
+            <DrawerContentBody>
               {resultsView === "unmatched" ? (
                 <StackItem>
                   <UnmatchedAppliancesPanel
                     vms={unmatchedVms}
-                    loading={detectionLoading}
-                    error={detectionError}
-                    onBack={() => setResultsView("detected")}
-                    onRetry={agentApi ? onRetryDetection : undefined}
+                    loading={unmatchedLoading}
+                    error={unmatchedError}
+                    agentApi={agentApi}
+                    onBack={() => {
+                      closeUnmatchedVmDrawer();
+                      setResultsView("detected");
+                    }}
+                    onRetry={agentApi ? onRetryUnmatched : undefined}
+                    onOpenRuleEvaluation={openUnmatchedVmRuleEvaluation}
                   />
                 </StackItem>
               ) : null}
@@ -658,7 +715,6 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
                   </Alert>
                 </StackItem>
               )}
-
               {resultsView === "detected" ? (
                 <StackItem>
                   <Toolbar
@@ -691,7 +747,7 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
                                   }
                                   onChange={(_event, checked) => {
                                     if (checked) {
-                                      selectApplianceNames(pageApplianceNames);
+                                      selectApplianceNames(pageApplianceKeys);
                                     } else {
                                       selectApplianceNames([]);
                                     }
@@ -715,19 +771,19 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
                             </DropdownItem>
                             <DropdownItem
                               onClick={() => {
-                                selectApplianceNames(pageApplianceNames);
+                                selectApplianceNames(pageApplianceKeys);
                                 setIsBulkSelectOpen(false);
                               }}
                             >
-                              Select page ({pageApplianceNames.length} items)
+                              Select page ({pageApplianceKeys.length} items)
                             </DropdownItem>
                             <DropdownItem
                               onClick={() => {
-                                selectApplianceNames(allFilteredApplianceNames);
+                                selectApplianceNames(allFilteredApplianceKeys);
                                 setIsBulkSelectOpen(false);
                               }}
                             >
-                              Select all ({allFilteredApplianceNames.length}{" "}
+                              Select all ({allFilteredApplianceKeys.length}{" "}
                               items)
                             </DropdownItem>
                           </DropdownList>
@@ -809,26 +865,25 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
                       </ToolbarItem>
                     </ToolbarContent>
                   </Toolbar>
-
-                  <Table aria-label="Detection results" variant="compact">
+                  <Table
+                    aria-label="Detection results"
+                    variant="compact"
+                    isExpandable
+                  >
                     <Thead>
                       <Tr>
-                        <Th screenReaderText="Expand row" width={10} />
-                        <Th screenReaderText="Select row" width={10} />
+                        <Th />
+                        <Th screenReaderText="Select row" />
                         <Th>Appliance name</Th>
                         <Th>Vendor</Th>
                         <Th>Category</Th>
                         <Th>Migration readiness</Th>
-                        <Th>
-                          <Flex
-                            alignItems={{ default: "alignItemsCenter" }}
-                            spaceItems={{ default: "spaceItemsXs" }}
-                          >
-                            <FlexItem>Confidence</FlexItem>
-                            <FlexItem>
-                              <ApplianceConfidenceHelpPopover />
-                            </FlexItem>
-                          </Flex>
+                        <Th
+                          info={{
+                            popover: CONFIDENCE_HELP_TOOLTIP,
+                          }}
+                        >
+                          Confidence
                         </Th>
                         <Th>Virtual machines</Th>
                       </Tr>
@@ -865,44 +920,35 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
                       ) : (
                         paginatedAppliances.map((appliance, rowIndex) => {
                           const rule = ruleByApplianceName.get(appliance.name);
-                          const verdict = rule?.osv_verdict ?? "unknown";
-                          const isExpanded = expandedApplianceNames.has(
-                            appliance.name,
-                          );
-                          const ExpandIcon = isExpanded
-                            ? AngleDownIcon
-                            : AngleRightIcon;
+                          const verdict = appliance.migrationReadiness
+                            ? migrationReadinessToOsvVerdict(
+                                appliance.migrationReadiness,
+                              )
+                            : (rule?.osv_verdict ?? "unknown");
+                          const rowKey = getApplianceRowKey(appliance);
+                          const isExpanded = expandedApplianceNames.has(rowKey);
                           return (
-                            <Fragment key={appliance.name}>
+                            <Fragment key={rowKey}>
                               <Tr>
-                                <Td dataLabel="Expand">
-                                  <Button
-                                    variant="plain"
-                                    aria-label={
-                                      isExpanded
-                                        ? `Collapse ${appliance.name}`
-                                        : `Expand ${appliance.name}`
-                                    }
-                                    aria-expanded={isExpanded}
-                                    onClick={() =>
-                                      toggleApplianceExpanded(appliance.name)
-                                    }
-                                    className="pf-v6-u-p-0"
-                                  >
-                                    <ExpandIcon />
-                                  </Button>
-                                </Td>
+                                <Td
+                                  expand={{
+                                    rowIndex,
+                                    isExpanded,
+                                    onToggle: () =>
+                                      toggleApplianceExpanded(rowKey),
+                                  }}
+                                  className={detectionRulesExpandableTableStyle}
+                                />
                                 <Td
                                   select={{
                                     rowIndex,
                                     onSelect: (_event, isSelected) =>
                                       toggleApplianceSelected(
-                                        appliance.name,
+                                        appliance,
                                         isSelected,
                                       ),
-                                    isSelected: selectedApplianceNames.has(
-                                      appliance.name,
-                                    ),
+                                    isSelected:
+                                      selectedApplianceNames.has(rowKey),
                                   }}
                                 />
                                 <Td dataLabel="Appliance name">
@@ -912,7 +958,7 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
                                   {getApplicationVendorDisplay(appliance)}
                                 </Td>
                                 <Td dataLabel="Category">
-                                  {rule?.category ?? "—"}
+                                  {appliance.category ?? rule?.category ?? "—"}
                                 </Td>
                                 <Td dataLabel="Migration readiness">
                                   <Label
@@ -925,28 +971,50 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
                                   {getApplianceConfidenceDisplay(appliance)}
                                 </Td>
                                 <Td dataLabel="Virtual machines">
-                                  <Button
-                                    variant="link"
-                                    isInline
-                                    onClick={() =>
-                                      setDrawerAppliance(appliance)
-                                    }
-                                  >
-                                    {appliance.vmCount}
-                                  </Button>
+                                  {appliance.vmCount > 0 ? (
+                                    <Button
+                                      variant="link"
+                                      isInline
+                                      className="pf-v6-u-p-0"
+                                      onClick={() =>
+                                        toggleApplianceExpanded(rowKey)
+                                      }
+                                    >
+                                      {appliance.vmCount}
+                                    </Button>
+                                  ) : (
+                                    appliance.vmCount
+                                  )}
                                 </Td>
                               </Tr>
                               {isExpanded ? (
                                 <Tr
+                                  isExpanded={isExpanded}
                                   aria-label={`Virtual machines for ${appliance.name}`}
                                 >
-                                  <Td colSpan={tableColumnCount} noPadding>
+                                  <Td />
+                                  <Td colSpan={tableColumnCount - 1} noPadding>
                                     <ExpandableRowContent>
                                       <ApplianceDetectedVmsExpandPanel
                                         appliance={appliance}
                                         agentApi={agentApi}
                                         vmScopeExpression={vmScopeExpression}
                                         onNavigateToVm={onNavigateToVm}
+                                        selectedVmIds={selectedVmIds}
+                                        onToggleVmSelected={(
+                                          vmId,
+                                          _rowIndex,
+                                          isSelected,
+                                        ) =>
+                                          toggleVmSelected(
+                                            vmId,
+                                            appliance,
+                                            isSelected,
+                                          )
+                                        }
+                                        onOpenMatchingRules={
+                                          openMatchingRulesDrawer
+                                        }
                                       />
                                     </ExpandableRowContent>
                                   </Td>
@@ -960,10 +1028,10 @@ export const DetectedAppliancesTab: FC<DetectedAppliancesTabProps> = ({
                   </Table>
                 </StackItem>
               ) : null}
-            </Stack>
-          </DrawerContentBody>
-        </DrawerContent>
-      </Drawer>
+            </DrawerContentBody>
+          </DrawerContent>
+        </Drawer>
+      </Stack>
 
       <AddLabelsModal
         isOpen={isAddLabelsModalOpen}

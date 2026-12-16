@@ -41,7 +41,13 @@ const styles = {
     min-width: 640px;
   `,
   toolbar: css`
-    margin-bottom: 16px;
+    margin-bottom: var(--pf-t--global--spacer--md);
+  `,
+  vmSearchInput: css`
+    min-width: 15rem;
+  `,
+  loadErrorState: css`
+    margin-bottom: var(--pf-t--global--spacer--md);
   `,
 };
 
@@ -58,6 +64,8 @@ interface ApplicationVmsDrawerProps {
   onAddToGroup?: (vmIds: string[]) => void;
   /** When set to `appliance`, VMs are resolved via vApp product name filters. */
   matchKind?: "application" | "appliance";
+  /** When set, appliance VMs resolve by id instead of vApp product name. */
+  applianceVmIds?: string[];
 }
 
 export const ApplicationVmsDrawer: React.FC<ApplicationVmsDrawerProps> = ({
@@ -71,6 +79,7 @@ export const ApplicationVmsDrawer: React.FC<ApplicationVmsDrawerProps> = ({
   onCreateGroup,
   onAddToGroup,
   matchKind = "application",
+  applianceVmIds,
 }) => {
   const [vmSearch, setVmSearch] = useState("");
   const [selectedVmIds, setSelectedVmIds] = useState<Set<string>>(new Set());
@@ -103,9 +112,12 @@ export const ApplicationVmsDrawer: React.FC<ApplicationVmsDrawerProps> = ({
     isLoading: loadingVms,
     error: queryError,
   } = useGetApplicationDrawerVmsQuery(
-    scopeExpression
-      ? { applicationName: application.name, scopeExpression, matchKind }
-      : { applicationName: application.name, matchKind },
+    {
+      applicationName: application.name,
+      scopeExpression,
+      matchKind,
+      applianceVmIds,
+    },
     { skip: !agentApi },
   );
 
@@ -182,7 +194,7 @@ export const ApplicationVmsDrawer: React.FC<ApplicationVmsDrawerProps> = ({
                   value={vmSearch}
                   onChange={(_event, value) => setVmSearch(value)}
                   onClear={() => setVmSearch("")}
-                  style={{ minWidth: "240px" }}
+                  className={styles.vmSearchInput}
                 />
               </ToolbarItem>
               <ToolbarItem>
@@ -241,13 +253,14 @@ export const ApplicationVmsDrawer: React.FC<ApplicationVmsDrawerProps> = ({
         </Toolbar>
 
         {loadError && (
-          <AppEmptyState
-            titleText="Unable to load virtual machines"
-            body={loadError}
-            status="danger"
-            wrapInBullseye={false}
-            style={{ marginBottom: "16px" }}
-          />
+          <div className={styles.loadErrorState}>
+            <AppEmptyState
+              titleText="Unable to load virtual machines"
+              body={loadError}
+              status="danger"
+              wrapInBullseye={false}
+            />
+          </div>
         )}
 
         {loadingVms ? (

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentApiClient } from "../../../../api/agentApi";
 import {
-  detectCollectionAppliances,
-  listCollectionAppliances,
-  listGroupAppliances,
+  buildRuleMatchingVmCounts,
+  listAllCollectionAppliances,
+  listAllGroupAppliances,
+  listCollectionUnmatchedVms,
+  listVmsMatchingApplianceRule,
 } from "./appliancesApi";
 
 const agentApi = {
@@ -27,90 +29,217 @@ describe("appliancesApi", () => {
     vi.restoreAllMocks();
   });
 
-  it("loads collection appliances from GET /collections/{id}/appliances", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () =>
-      jsonResponse([
-        {
-          name: "F5 BIG-IP",
-          vendor: "F5",
-          version: "16.1",
-          ruleConfidence: 3,
-          vmCount: 1,
-          vms: [
+  it("loads all collection appliance pages from GET /collections/{id}/appliances", async () => {
+    const fetchMock = vi
+      .fn<FetchFn>()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          appliances: [
             {
-              id: "vm-1",
-              name: "lb-01",
-              computedConfidence: 3,
-              matchedRuleCount: 2,
+              ruleId: "1",
+              name: "F5 BIG-IP",
+              vendor: "F5",
+              category: "load_balancer",
+              migrationReadiness: "supported",
+              confidence: "high",
+              vmCount: 1,
+              vms: [
+                {
+                  id: "vm-1",
+                  name: "lb-01",
+                  confidence: "high",
+                  matchingRules: [{ ruleId: "1", name: "F5 BIG-IP" }],
+                  labels: [],
+                  groups: [],
+                },
+              ],
             },
           ],
-        },
-      ]),
-    );
+          total: 2,
+          page: 1,
+          pageCount: 2,
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          appliances: [
+            {
+              ruleId: "2",
+              name: "Palo Alto",
+              vendor: "Palo Alto Networks",
+              category: "firewall",
+              migrationReadiness: "preparation_needed",
+              confidence: "medium",
+              vmCount: 0,
+              vms: [],
+            },
+          ],
+          total: 2,
+          page: 2,
+          pageCount: 2,
+        }),
+      );
     vi.stubGlobal("fetch", fetchMock);
 
-    const appliances = await listCollectionAppliances(agentApi, "col-1");
-    expect(appliances).toHaveLength(1);
-    expect(appliances[0]?.name).toBe("F5 BIG-IP");
+    const appliances = await listAllCollectionAppliances(agentApi, "col-1");
+    expect(appliances).toHaveLength(2);
     expect(appliances[0]?.confidence).toBe(75);
-    expect(appliances[0]?.vms[0]?.matchedRuleCount).toBe(2);
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost/agent/api/v2/collections/col-1/appliances",
-      { cache: "no-store" },
+    expect(appliances[0]?.vms[0]?.matchedRuleCount).toBe(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0]?.[0]).toContain(
+      "/collections/col-1/appliances?page=1",
     );
   });
 
-  it("POSTs detection without a body when no filterExpression is set", async () => {
+  it("loads unmatched VMs from GET /collections/{id}/rule-evidences", async () => {
     const fetchMock = vi.fn<FetchFn>(async () =>
       jsonResponse({
-        detected: [],
-        undetectedVmCount: 2,
-        undetectedVms: [
-          { id: "vm-1", name: "a" },
+        virtualMachines: [
+          {
+            id: "vm-1",
+            name: "a",
+            ruleEvaluation: {
+              unmatchedRuleCount: 9,
+              missingDataRuleCount: 9,
+            },
+          },
           { id: "vm-2", name: "b" },
         ],
+        total: 2,
+        page: 1,
+        pageCount: 1,
       }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await detectCollectionAppliances(agentApi, "col-1");
-    expect(result.undetectedVmCount).toBe(2);
+    const result = await listCollectionUnmatchedVms(agentApi, "col-1");
+    expect(result.unmatchedVmCount).toBe(2);
+    expect(result.unmatchedVms[0]?.ruleEvaluation).toEqual({
+      unmatchedRuleCount: 9,
+      missingDataRuleCount: 9,
+    });
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost/agent/api/v2/collections/col-1/appliances",
-      expect.objectContaining({ method: "POST" }),
+      expect.stringContaining("/collections/col-1/rule-evidences"),
+      { cache: "no-store" },
     );
-    const init = fetchMock.mock.calls[0]?.[1];
-    expect(init?.body).toBeUndefined();
-    expect(init?.headers).toBeUndefined();
-  });
-
-  it("POSTs detection with filterExpression when scoped", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () =>
-      jsonResponse({
-        detected: [],
-        undetectedVmCount: 0,
-        undetectedVms: [],
-      }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
-    await detectCollectionAppliances(agentApi, "col-1", "name = 'web'");
-    const init = fetchMock.mock.calls[0]?.[1];
-    expect(init?.body).toBe(
-      JSON.stringify({ filterExpression: "name = 'web'" }),
-    );
+    expect(fetchMock.mock.calls[0]?.[0]).toContain("byExpression=");
+    expect(fetchMock.mock.calls[0]?.[0]).toContain("matchingRuleCount");
   });
 
   it("loads group appliances from GET /groups/{id}/appliances", async () => {
     const fetchMock = vi.fn<FetchFn>(async () =>
-      jsonResponse({ appliances: [] }),
+      jsonResponse({ appliances: [], total: 0, page: 1, pageCount: 1 }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await listGroupAppliances(agentApi, "group-1");
+    await listAllGroupAppliances(agentApi, "group-1");
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost/agent/api/v2/groups/group-1/appliances",
+      expect.stringContaining("/groups/group-1/appliances"),
       { cache: "no-store" },
     );
+  });
+
+  it("lists VMs that matched a specific rule", () => {
+    const rule = {
+      id: "sig-1",
+      name: "Cisco Identity Services Engine (ISE)",
+      vendor: "Cisco",
+      category: "Identity / access",
+      osv_verdict: "unknown" as const,
+      max_confidence: "high" as const,
+      kind: "default" as const,
+      active: true,
+      min_matched: 1,
+      conditions: [],
+    };
+    const vms = listVmsMatchingApplianceRule(
+      [
+        {
+          name: "Cisco Identity Services Engine (ISE)",
+          vendor: "Cisco",
+          version: "",
+          confidence: 75,
+          vmCount: 1,
+          vms: [
+            {
+              id: "vm-1",
+              name: "testo-1-testvm1",
+              matchingRules: [
+                { ruleId: "sig-1", name: "Cisco ISE product signature" },
+              ],
+            },
+          ],
+        },
+      ],
+      rule,
+    );
+    expect(vms).toEqual([{ id: "vm-1", name: "testo-1-testvm1" }]);
+  });
+
+  it("builds per-rule VM counts from matching rules on each VM", () => {
+    const counts = buildRuleMatchingVmCounts([
+      {
+        name: "Cisco Identity Services Engine (ISE)",
+        vendor: "Cisco",
+        version: "",
+        confidence: 75,
+        vmCount: 2,
+        vms: [
+          {
+            id: "vm-1",
+            name: "vm-a",
+            matchingRules: [
+              { ruleId: "sig-1", name: "Cisco ISE product signature" },
+              { ruleId: "sig-2", name: "Cisco ISE annotation signature" },
+            ],
+          },
+          {
+            id: "vm-2",
+            name: "vm-b",
+            matchingRules: [
+              { ruleId: "sig-1", name: "Cisco ISE product signature" },
+            ],
+          },
+        ],
+      },
+    ]);
+    expect(counts.get("sig-1")).toBe(2);
+    expect(counts.get("sig-2")).toBe(1);
+  });
+
+  it("falls back to appliance family keys when VMs have no matching rules", () => {
+    const counts = buildRuleMatchingVmCounts([
+      {
+        ruleId: "9",
+        name: "F5 BIG-IP",
+        vendor: "F5",
+        version: "",
+        confidence: 75,
+        vmCount: 3,
+        vms: [
+          { id: "vm-1", name: "a" },
+          { id: "vm-2", name: "b" },
+          { id: "vm-3", name: "c" },
+        ],
+      },
+    ]);
+    expect(counts.get("9")).toBe(3);
+    expect(counts.get("F5 BIG-IP")).toBe(3);
+  });
+
+  it("uses vmCount when appliance has no VM rows", () => {
+    const counts = buildRuleMatchingVmCounts([
+      {
+        ruleId: "9",
+        name: "F5 BIG-IP",
+        vendor: "F5",
+        version: "",
+        confidence: 75,
+        vmCount: 3,
+        vms: [],
+      },
+    ]);
+    expect(counts.get("9")).toBe(3);
+    expect(counts.get("F5 BIG-IP")).toBe(3);
   });
 });

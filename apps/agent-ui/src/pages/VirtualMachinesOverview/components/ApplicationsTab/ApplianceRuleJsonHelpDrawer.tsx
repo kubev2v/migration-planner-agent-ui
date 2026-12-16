@@ -1,4 +1,6 @@
+import { css } from "@emotion/css";
 import {
+  Content,
   DrawerActions,
   DrawerCloseButton,
   DrawerHead,
@@ -8,6 +10,14 @@ import {
   Title,
 } from "@patternfly/react-core";
 import type React from "react";
+
+const helpSectionBodyStyle = css`
+  margin-top: var(--pf-t--global--spacer--xs);
+`;
+
+const subtleHelpTextStyle = css`
+  color: var(--pf-t--global--text--color--subtle);
+`;
 
 interface ApplianceRuleJsonHelpPanelProps {
   onClose: () => void;
@@ -77,26 +87,28 @@ export const ApplianceRuleJsonHelpPanel: React.FC<
     <DrawerPanelBody>
       <Stack hasGutter>
         <StackItem>
-          <p>
+          <Content component="p">
             Enter a rule as JSON matching the appliance rules API. All top-level
             fields below are required unless noted.
-          </p>
+          </Content>
         </StackItem>
         {HELP_SECTIONS.map((section) => (
           <StackItem key={section.title}>
             <Title headingLevel="h3" size="md">
               <code>{section.title}</code>
             </Title>
-            <p style={{ marginTop: "4px" }}>{section.body}</p>
+            <Content component="p" className={helpSectionBodyStyle}>
+              {section.body}
+            </Content>
           </StackItem>
         ))}
         <StackItem>
-          <p style={{ color: "var(--pf-t--global--text--color--subtle)" }}>
+          <Content component="p" className={subtleHelpTextStyle}>
             Text matching is case-insensitive when you use{" "}
             <code>~ /(?i)pattern/</code> (not a trailing <code>/i</code>).
             Condition names determine how strongly a match contributes to
             confidence.
-          </p>
+          </Content>
         </StackItem>
       </Stack>
     </DrawerPanelBody>

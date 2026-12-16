@@ -1,28 +1,21 @@
 import { PopoverIcon } from "@openshift-migration-advisor/shared-components";
-import { Content, Stack, StackItem } from "@patternfly/react-core";
 import type React from "react";
+import { CONFIDENCE_HELP_TOOLTIP } from "./applianceConfidence";
 
-export const ApplianceConfidenceHelpPopover: React.FC = () => (
+interface ApplianceConfidenceHelpPopoverProps {
+  /** Avoid form-label help positioning (for inline text beside values). */
+  inline?: boolean;
+}
+
+export const ApplianceConfidenceHelpPopover: React.FC<
+  ApplianceConfidenceHelpPopoverProps
+> = ({ inline = false }) => (
   <PopoverIcon
     noVerticalAlign
+    buttonClassName={inline ? "pf-v6-u-p-0" : undefined}
     position="top"
     headerContent="Confidence"
-    bodyContent={
-      <Stack hasGutter>
-        <StackItem>
-          <Content component="p">
-            Confidence estimates how closely a virtual machine&apos;s identity
-            signals match known appliance patterns.
-          </Content>
-        </StackItem>
-        <StackItem>
-          <Content component="p">
-            Stronger, more specific matches increase confidence. Incomplete or
-            ambiguous signals reduce confidence.
-          </Content>
-        </StackItem>
-      </Stack>
-    }
+    bodyContent={CONFIDENCE_HELP_TOOLTIP}
     aria-label="Confidence help"
     withFocusTrap={false}
   />
