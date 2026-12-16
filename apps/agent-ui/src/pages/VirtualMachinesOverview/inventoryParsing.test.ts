@@ -264,14 +264,6 @@ describe("standalone analyzer inventory (GET /inventory InventoryResponse)", () 
   it("fetchReportInventoryFromApi loads GET /inventory/vcenters/{vid} when scoped", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = typeof input === "string" ? input : input.toString();
-      if (url.includes("/assessments")) {
-        return {
-          ok: false,
-          status: 404,
-          statusText: "Not Found",
-          json: async () => ({}),
-        };
-      }
       if (url.endsWith("/inventory")) {
         return {
           ok: true,
@@ -314,8 +306,11 @@ describe("standalone analyzer inventory (GET /inventory InventoryResponse)", () 
       "vc-b",
     );
 
-    // Probes SaaS `GET .../assessments`, then analyzer `GET .../inventory` + per-vCenter inventory.
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
+      "http://localhost/api/v1/inventory",
+      "http://localhost/api/v1/inventory/vcenters/vc-b",
+    ]);
     expect(result.vcenters).toEqual([{ id: "vc-a" }, { id: "vc-b" }]);
     expect(result.inventory?.vcenter_id).toBe("vc-b");
     expect(result.inventory?.vcenter?.vms?.total).toBe(7);

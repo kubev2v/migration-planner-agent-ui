@@ -6,6 +6,7 @@ import type {
   IssuesBreakdown,
   MigrationIssue,
   UpdateInventory,
+  VCenter,
   VirtualMachine,
   VMs,
 } from "@openshift-migration-advisor/agent-sdk";
@@ -19,28 +20,13 @@ import {
 import type { DefaultApiInterface } from "../../api/agentApi";
 import { getMigrationExcluded } from "./virtualMachineParsing";
 
-/** Sub-resource reference (`AssessmentV2.vcenters` in the Migration Advisor API). */
-export type AssessmentSubResource = { id: string };
-
 export type ReportInventoryResult = {
   inventory: Inventory | null;
   /**
-   * Distinct vCenter ids for the dropdown: `GET /assessments` (`AssessmentV2.vcenters`),
-   * standalone analyzer `GET /inventory` (`InventoryResponse.vcenters`), or derived from
-   * legacy agent `GET /inventory` (`vcenter_id` and per-cluster `vcenter.id`).
+   * Distinct vCenter ids returned by `GET /inventory` or derived from the inventory payload.
    */
-  vcenters: AssessmentSubResource[];
-  /** Present when the assessment API was used; omitted for legacy `GET /inventory` only. */
-  assessmentId: string | null;
+  vcenters: VCenter[];
 };
-
-function parseOptionalDate(value: unknown): Date | undefined {
-  if (typeof value !== "string" || !value.trim()) {
-    return undefined;
-  }
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? undefined : d;
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -79,40 +65,11 @@ function updateInventoryFromJsonSafe(json: unknown): UpdateInventory {
   return UpdateInventoryFromJSON(normalizeInventoryClustersInJson(json));
 }
 
-/**
- * Maps `InventoryV2` (assessment API) into the dashboard inventory payload shape.
- * @see openapi AssessmentV2 / AssessmentVCenterV2
- */
-export function inventoryPayloadFromInventoryV2(
-  raw: unknown,
-): Inventory | null {
-  if (!raw || typeof raw !== "object") {
-    return null;
-  }
-  const record = raw as Record<string, unknown>;
-  const id = record.id;
-  const data = record.data;
-  if (typeof id !== "string" || !data || typeof data !== "object") {
-    return null;
-  }
-  const dataObj = data as InventoryData;
-  return {
-    vcenter_id: id,
-    clusters: {},
-    vcenter: dataObj,
-    vcenter_version:
-      typeof record.vcenter_version === "string"
-        ? record.vcenter_version
-        : undefined,
-    created_at: parseOptionalDate(record.created_at),
-  };
-}
-
-function parseVcentersList(raw: unknown): AssessmentSubResource[] {
+function parseVcentersList(raw: unknown): VCenter[] {
   if (!Array.isArray(raw)) {
     return [];
   }
-  const out: AssessmentSubResource[] = [];
+  const out: VCenter[] = [];
   for (const item of raw) {
     if (
       item &&
@@ -123,101 +80,6 @@ function parseVcentersList(raw: unknown): AssessmentSubResource[] {
     }
   }
   return out;
-}
-
-type AssessmentListEntry = { id: string; createdAt?: string };
-
-function pickNewestAssessment(
-  entries: AssessmentListEntry[],
-): string | undefined {
-  if (entries.length === 0) {
-    return undefined;
-  }
-  const sorted = [...entries].sort((a, b) => {
-    const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-    const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-    return tb - ta || a.id.localeCompare(b.id);
-  });
-  return sorted[0]?.id;
-}
-
-async function fetchJsonAllow404(url: string): Promise<unknown | null> {
-  const httpResponse = await fetch(url, { cache: "no-store" });
-  if (httpResponse.status === 404) {
-    return null;
-  }
-  if (!httpResponse.ok) {
-    throw new Error(`HTTP ${httpResponse.status}: ${httpResponse.statusText}`);
-  }
-  return httpResponse.json() as Promise<unknown>;
-}
-
-async function tryFetchAssessmentInventory(
-  basePath: string,
-  selectedVcenterId: string | undefined,
-): Promise<ReportInventoryResult | null> {
-  const listJson = await fetchJsonAllow404(`${basePath}/assessments`);
-  if (listJson === null) {
-    return null;
-  }
-  if (!Array.isArray(listJson) || listJson.length === 0) {
-    return null;
-  }
-
-  const entries: AssessmentListEntry[] = listJson
-    .filter(
-      (e): e is Record<string, unknown> =>
-        Boolean(e) &&
-        typeof e === "object" &&
-        typeof (e as { id?: unknown }).id === "string",
-    )
-    .map((e) => ({
-      id: e.id as string,
-      createdAt:
-        typeof e.createdAt === "string"
-          ? e.createdAt
-          : typeof (e as { created_at?: unknown }).created_at === "string"
-            ? (e as { created_at: string }).created_at
-            : undefined,
-    }));
-
-  const assessmentId = pickNewestAssessment(entries);
-  if (!assessmentId) {
-    return null;
-  }
-
-  const summaryJson = await fetchJsonAllow404(
-    `${basePath}/assessments/${assessmentId}`,
-  );
-  if (summaryJson === null || typeof summaryJson !== "object") {
-    return null;
-  }
-  const summary = summaryJson as Record<string, unknown>;
-  const vcenters = parseVcentersList(summary.vcenters);
-
-  const wantAll = !selectedVcenterId || selectedVcenterId === "all";
-
-  if (wantAll) {
-    const inv = inventoryPayloadFromInventoryV2(summary.data);
-    return { inventory: inv, vcenters, assessmentId };
-  }
-
-  const vid = selectedVcenterId;
-  if (!vcenters.some((v) => v.id === vid)) {
-    const merged = inventoryPayloadFromInventoryV2(summary.data);
-    return { inventory: merged, vcenters, assessmentId };
-  }
-
-  const vcJson = await fetchJsonAllow404(
-    `${basePath}/assessments/${assessmentId}/vcenters/${vid}`,
-  );
-  if (vcJson === null || typeof vcJson !== "object") {
-    const merged = inventoryPayloadFromInventoryV2(summary.data);
-    return { inventory: merged, vcenters, assessmentId };
-  }
-  const vcRecord = vcJson as Record<string, unknown>;
-  const inv = inventoryPayloadFromInventoryV2(vcRecord.data);
-  return { inventory: inv, vcenters, assessmentId };
 }
 
 export function unwrapInventoryPayload(
@@ -271,9 +133,7 @@ export type MigrationExcludedInventoryChange = {
  * vCenter ids from standalone RVTools analyzer `GET /inventory`
  * (`InventoryResponse.vcenters`), when present.
  */
-function parseInventoryVcentersFromJson(
-  jsonData: unknown,
-): AssessmentSubResource[] | null {
+function parseInventoryVcentersFromJson(jsonData: unknown): VCenter[] | null {
   if (!jsonData || typeof jsonData !== "object") {
     return null;
   }
@@ -798,7 +658,7 @@ function filterInventoryPayloadByVcenterId(
 function inventoryWithVcenterScopeFromParsed(
   parsed: Inventory | null,
   selectedVcenterId: string | undefined,
-): { inventory: Inventory | null; vcenters: AssessmentSubResource[] } {
+): { inventory: Inventory | null; vcenters: VCenter[] } {
   if (!parsed) {
     return { inventory: null, vcenters: [] };
   }
@@ -822,8 +682,7 @@ function inventoryWithVcenterScopeFromParsed(
 }
 
 /**
- * Latest report inventory: prefers `GET /assessments` when available (SaaS assessment API),
- * otherwise `GET /inventory` (agent appliance or standalone analyzer).
+ * Latest report inventory from the agent or standalone analyzer `GET /inventory` endpoint.
  *
  * Standalone analyzer (OpenAPI `getLatestInventory` / `getLatestVcenterInventory`): list comes
  * from `InventoryResponse.vcenters`; a specific vCenter uses `GET /inventory/vcenters/{vid}`.
@@ -832,19 +691,11 @@ export async function fetchReportInventoryFromApi(
   basePath: string,
   selectedVcenterId?: string,
 ): Promise<ReportInventoryResult> {
-  const assessment = await tryFetchAssessmentInventory(
-    basePath,
-    selectedVcenterId,
-  );
-  if (assessment) {
-    return assessment;
-  }
-
   const url = new URL(`${basePath}/inventory`);
   const httpResponse = await fetch(url.toString(), { cache: "no-store" });
   if (!httpResponse.ok) {
     if (httpResponse.status === 404) {
-      return { inventory: null, vcenters: [], assessmentId: null };
+      return { inventory: null, vcenters: [] };
     }
     throw new Error(`HTTP ${httpResponse.status}: ${httpResponse.statusText}`);
   }
@@ -868,7 +719,6 @@ export async function fetchReportInventoryFromApi(
       return {
         inventory: parseInventoryResponse(vcJson),
         vcenters: listVcenters,
-        assessmentId: null,
       };
     }
   }
@@ -878,7 +728,6 @@ export async function fetchReportInventoryFromApi(
     inventory: scoped.inventory,
     vcenters:
       listVcenters && listVcenters.length > 0 ? listVcenters : scoped.vcenters,
-    assessmentId: null,
   };
 }
 
