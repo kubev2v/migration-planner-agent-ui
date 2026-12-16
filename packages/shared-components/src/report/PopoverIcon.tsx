@@ -13,6 +13,8 @@ type PopoverIconProps = PopoverProps & {
   noVerticalAlign?: boolean;
   buttonOuiaId?: string;
   buttonStyle?: CSSProperties;
+  /** Overrides the default form-label help positioning class (use in tables/toolbars). */
+  buttonClassName?: string;
 };
 
 const PopoverIcon: FC<PopoverIconProps> = ({
@@ -20,6 +22,7 @@ const PopoverIcon: FC<PopoverIconProps> = ({
   noVerticalAlign = false,
   buttonOuiaId,
   buttonStyle,
+  buttonClassName,
   "aria-label": ariaLabel,
   ...props
 }) => (
@@ -37,7 +40,9 @@ const PopoverIcon: FC<PopoverIconProps> = ({
         e.preventDefault();
         e.stopPropagation();
       }}
-      className="pf-v6-c-form__group-label-help pf-v6-u-p-0"
+      className={
+        buttonClassName ?? "pf-v6-c-form__group-label-help pf-v6-u-p-0"
+      }
       ouiaId={buttonOuiaId}
       style={buttonStyle}
     />

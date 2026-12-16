@@ -16,13 +16,8 @@ import {
   ToolbarContent,
   ToolbarGroup,
   ToolbarItem,
-  Tooltip,
 } from "@patternfly/react-core";
-import {
-  CubesIcon,
-  QuestionCircleIcon,
-  SearchIcon,
-} from "@patternfly/react-icons";
+import { CubesIcon, SearchIcon } from "@patternfly/react-icons";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -288,11 +283,7 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
 
               {error && (
                 <StackItem>
-                  <Alert
-                    variant="danger"
-                    title="Error loading applications"
-                    style={{ marginBottom: "16px" }}
-                  >
+                  <Alert variant="danger" title="Error loading applications">
                     {error}
                   </Alert>
                 </StackItem>
@@ -303,7 +294,6 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                     variant="danger"
                     title="Label update failed"
                     isInline
-                    style={{ marginBottom: "16px" }}
                     actionClose={
                       <AlertActionCloseButton
                         onClose={() => setActionError(null)}
@@ -347,25 +337,12 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                   <Thead>
                     <Tr>
                       <Th>Application name</Th>
-                      <Th>
-                        <span
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "4px",
-                          }}
-                        >
-                          Certification status
-                          <Tooltip content={CERTIFICATION_STATUS_TOOLTIP}>
-                            <Button
-                              variant="plain"
-                              aria-label="Certification status information"
-                              style={{ padding: 0, minHeight: "auto" }}
-                            >
-                              <QuestionCircleIcon />
-                            </Button>
-                          </Tooltip>
-                        </span>
+                      <Th
+                        info={{
+                          popover: CERTIFICATION_STATUS_TOOLTIP,
+                        }}
+                      >
+                        Certification status
                       </Th>
                       <Th>VMs</Th>
                     </Tr>

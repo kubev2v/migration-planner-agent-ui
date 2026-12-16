@@ -168,13 +168,6 @@ export const ReportContainer: React.FC = () => {
     [handleNavigateToVMFilters],
   );
 
-  const handleViewApplianceInVmList = useCallback(
-    (applianceName: string) => {
-      handleNavigateToVMFilters({ products: [applianceName] });
-    },
-    [handleNavigateToVMFilters],
-  );
-
   const handleOpenRecommendationTool = useCallback(
     (toolId: RecommendationToolId) => {
       const params = buildRecommendationsTabUrl(searchParams);
@@ -314,7 +307,7 @@ export const ReportContainer: React.FC = () => {
     data: appliancesData,
     isFetching: appliancesFetching,
     error: appliancesQueryError,
-  } = useGetAppliancesQuery(undefined, {
+  } = useGetAppliancesQuery(byExpression, {
     skip: activeTab !== REPORT_TAB.appliances,
   });
   const appliancesList = appliancesData ?? [];
@@ -876,7 +869,6 @@ export const ReportContainer: React.FC = () => {
                 selectedApplianceName={selectedApplianceName}
                 onClearSelectedAppliance={handleClearSelectedAppliance}
                 onNavigateToVm={handleNavigateToVm}
-                onViewInVmList={handleViewApplianceInVmList}
               />
             </TabContentBody>
           </TabContent>

@@ -7,6 +7,8 @@ import { useGetApplicationDrawerVmsQuery } from "../../../../store/api/vmsEndpoi
 import { GroupsList } from "../../../Groups/components/GroupsList";
 import type { VirtualMachineWithGroupItems } from "../../../Groups/utils/vmGroupMembership";
 import { getVmTags } from "../../virtualMachineParsing";
+import type { ApplianceVmDetectionDrawerContext } from "./ApplianceVmDetectionDetailsDrawer";
+import { CONFIDENCE_HELP_TOOLTIP } from "./applianceConfidence";
 import type { ApplianceOverview, ApplianceVm } from "./appliancesApi";
 import { getApplianceConfidenceDisplay } from "./applicationDisplay";
 
@@ -15,6 +17,13 @@ interface ApplianceDetectedVmsExpandPanelProps {
   agentApi?: DefaultApiInterface;
   vmScopeExpression?: string;
   onNavigateToVm?: (vmId: string) => void;
+  selectedVmIds: Set<string>;
+  onToggleVmSelected: (
+    vmId: string,
+    rowIndex: number,
+    isSelected: boolean,
+  ) => void;
+  onOpenMatchingRules: (context: ApplianceVmDetectionDrawerContext) => void;
 }
 
 function stubVmRow(vm: ApplianceVm): VirtualMachineWithGroupItems {
@@ -41,26 +50,39 @@ function getVmConfidenceDisplay(
   return getApplianceConfidenceDisplay({ confidence: percent });
 }
 
-function getMatchingRulesDisplay(vm: ApplianceVm): string {
-  if (vm.matchedRuleCount === undefined) {
-    return "—";
+function getMatchingRuleCount(vm: ApplianceVm): number | undefined {
+  if (vm.matchedRuleCount !== undefined) {
+    return vm.matchedRuleCount;
   }
-  return String(vm.matchedRuleCount);
+  return vm.matchingRules?.length;
 }
 
 export const ApplianceDetectedVmsExpandPanel: React.FC<
   ApplianceDetectedVmsExpandPanelProps
-> = ({ appliance, agentApi, vmScopeExpression, onNavigateToVm }) => {
+> = ({
+  appliance,
+  agentApi,
+  vmScopeExpression,
+  onNavigateToVm,
+  selectedVmIds,
+  onToggleVmSelected,
+  onOpenMatchingRules,
+}) => {
   const detectionVmById = useMemo(
     () => new Map(appliance.vms.map((vm) => [vm.id, vm])),
     [appliance.vms],
   );
 
+  const applianceVmIds = useMemo(
+    () => appliance.vms.map((vm) => vm.id),
+    [appliance.vms],
+  );
   const { data: enrichedVms, isFetching } = useGetApplicationDrawerVmsQuery(
     {
       applicationName: appliance.name,
       scopeExpression: vmScopeExpression,
       matchKind: "appliance",
+      applianceVmIds,
     },
     { skip: !agentApi },
   );
@@ -88,18 +110,42 @@ export const ApplianceDetectedVmsExpandPanel: React.FC<
     >
       <Thead>
         <Tr>
+          <Th aria-hidden />
+          <Th screenReaderText="Select row" />
           <Th>Virtual machine name</Th>
-          <Th>Confidence</Th>
+          <Th
+            info={{
+              popover: CONFIDENCE_HELP_TOOLTIP,
+            }}
+          >
+            Confidence
+          </Th>
           <Th>Matching rules</Th>
           <Th>Labels</Th>
           <Th>Groups</Th>
         </Tr>
       </Thead>
       <Tbody>
-        {rows.map((vm) => {
+        {rows.map((vm, rowIndex) => {
           const detectionVm = detectionVmById.get(vm.id);
+          const matchingCount = detectionVm
+            ? getMatchingRuleCount(detectionVm)
+            : undefined;
+          const confidenceDisplay = detectionVm
+            ? getVmConfidenceDisplay(detectionVm, appliance)
+            : getApplianceConfidenceDisplay(appliance);
+
           return (
             <Tr key={vm.id}>
+              <Td aria-hidden />
+              <Td
+                select={{
+                  rowIndex,
+                  onSelect: (_event, isSelected) =>
+                    onToggleVmSelected(vm.id, rowIndex, isSelected),
+                  isSelected: selectedVmIds.has(vm.id),
+                }}
+              />
               <Td dataLabel="Virtual machine name">
                 {onNavigateToVm ? (
                   <Button
@@ -113,13 +159,28 @@ export const ApplianceDetectedVmsExpandPanel: React.FC<
                   vm.name
                 )}
               </Td>
-              <Td dataLabel="Confidence">
-                {detectionVm
-                  ? getVmConfidenceDisplay(detectionVm, appliance)
-                  : getApplianceConfidenceDisplay(appliance)}
-              </Td>
+              <Td dataLabel="Confidence">{confidenceDisplay}</Td>
               <Td dataLabel="Matching rules">
-                {detectionVm ? getMatchingRulesDisplay(detectionVm) : "—"}
+                {matchingCount !== undefined && matchingCount > 0 ? (
+                  <Button
+                    variant="link"
+                    isInline
+                    onClick={() =>
+                      onOpenMatchingRules({
+                        vmId: vm.id,
+                        vmName: vm.name,
+                        applianceName: appliance.name,
+                        confidenceDisplay,
+                      })
+                    }
+                  >
+                    {matchingCount}
+                  </Button>
+                ) : matchingCount === 0 ? (
+                  "0"
+                ) : (
+                  "—"
+                )}
               </Td>
               <Td dataLabel="Labels">
                 {(() => {

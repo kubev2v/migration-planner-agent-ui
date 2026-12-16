@@ -29,7 +29,7 @@ import {
   useSaveApplianceRuleMutation,
   useSetApplianceRuleActiveMutation,
 } from "../../../../store/api/applianceRulesEndpoints";
-import { useGetApplianceDetectionCoverageQuery } from "../../../../store/api/vmsEndpoints";
+import { useGetApplianceUnmatchedVmsQuery } from "../../../../store/api/vmsEndpoints";
 import { getSdkErrorMessage } from "../../../../store/baseQuery";
 import {
   APPLIANCES_SUBTAB_PARAM,
@@ -37,10 +37,7 @@ import {
   setTabParam,
 } from "../../reportTabNavigation";
 import type { ApplianceRule, ApplianceRuleRequest } from "./applianceRulesApi";
-import {
-  type ApplianceOverview,
-  buildRuleMatchingVmCounts,
-} from "./appliancesApi";
+import type { ApplianceOverview } from "./appliancesApi";
 import { EditApplianceRuleFormModal } from "./CreateApplianceRuleModals";
 import { DetectedAppliancesTab } from "./DetectedAppliancesTab";
 import { DetectionRulesTab } from "./DetectionRulesTab";
@@ -64,10 +61,11 @@ interface AppliancesViewProps {
   isActive?: boolean;
   agentApi?: DefaultApiInterface;
   vmScopeExpression?: string;
+  /** When set, unmatched VMs load from the group rule-evidences API. */
+  groupId?: string;
   selectedApplianceName?: string | null;
   onClearSelectedAppliance?: () => void;
   onNavigateToVm?: (vmId: string) => void;
-  onViewInVmList?: (applianceName: string) => void;
 }
 
 export const AppliancesView: React.FC<AppliancesViewProps> = ({
@@ -77,10 +75,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
   isActive = false,
   agentApi,
   vmScopeExpression,
+  groupId,
   selectedApplianceName = null,
   onClearSelectedAppliance,
   onNavigateToVm,
-  onViewInVmList,
 }) => {
   const detectedSubTabRef = useRef<HTMLElement>(null);
   const rulesSubTabRef = useRef<HTMLElement>(null);
@@ -150,22 +148,27 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
 
   const rulesSubTabActive = activeSubTab === APPLIANCES_SUBTAB.rules;
   const detectedSubTabActive = activeSubTab === APPLIANCES_SUBTAB.detected;
-  const {
-    currentData: ruleDetectionCoverage,
-    isFetching: ruleDetectionFetching,
-    error: ruleDetectionError,
-    refetch: refetchRuleDetectionCoverage,
-  } = useGetApplianceDetectionCoverageQuery(vmScopeExpression, {
-    skip: !rulesSubTabActive && !(isActive && detectedSubTabActive),
-  });
-
-  const scopedAppliances = vmScopeExpression
-    ? (ruleDetectionCoverage?.appliances ?? [])
-    : (ruleDetectionCoverage?.appliances ?? appliances);
-  const ruleMatchingVmCounts = useMemo(
-    () => buildRuleMatchingVmCounts(ruleDetectionCoverage),
-    [ruleDetectionCoverage],
+  const unmatchedQueryArg = useMemo(
+    () => ({ scopeExpression: vmScopeExpression, groupId }),
+    [groupId, vmScopeExpression],
   );
+  const shouldLoadUnmatched =
+    Boolean(agentApi) &&
+    (rulesSubTabActive || (isActive && detectedSubTabActive));
+  const {
+    currentData: unmatchedVmsResult,
+    isFetching: unmatchedVmsFetching,
+    error: unmatchedVmsQueryError,
+    refetch: refetchUnmatchedVms,
+  } = useGetApplianceUnmatchedVmsQuery(unmatchedQueryArg, {
+    skip: !shouldLoadUnmatched,
+  });
+  const unmatchedVmsError = unmatchedVmsQueryError
+    ? getSdkErrorMessage(
+        unmatchedVmsQueryError,
+        "Failed to load unmatched virtual machines.",
+      )
+    : null;
 
   const [saveRule, { isLoading: isSavingRule }] =
     useSaveApplianceRuleMutation();
@@ -437,29 +440,22 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             hidden={activeSubTab !== APPLIANCES_SUBTAB.detected}
           >
             <DetectedAppliancesTab
-              appliances={scopedAppliances}
+              appliances={appliances}
               rules={rulesList}
-              loading={loading || ruleDetectionFetching}
+              loading={loading}
               error={error}
-              detectionCoverage={ruleDetectionCoverage}
-              detectionLoading={ruleDetectionFetching}
-              detectionError={
-                ruleDetectionError
-                  ? getSdkErrorMessage(
-                      ruleDetectionError,
-                      "Failed to load appliance detection coverage.",
-                    )
-                  : null
-              }
-              onRetryDetection={() => {
-                void refetchRuleDetectionCoverage();
+              unmatchedVmCount={unmatchedVmsResult?.unmatchedVmCount ?? 0}
+              unmatchedVms={unmatchedVmsResult?.unmatchedVms ?? []}
+              unmatchedLoading={unmatchedVmsFetching}
+              unmatchedError={unmatchedVmsError}
+              onRetryUnmatched={() => {
+                void refetchUnmatchedVms();
               }}
               agentApi={agentApi}
               vmScopeExpression={vmScopeExpression}
               selectedApplianceName={selectedApplianceName}
               onClearSelectedAppliance={onClearSelectedAppliance}
               onNavigateToVm={onNavigateToVm}
-              onViewInVmList={onViewInVmList}
             />
           </TabContent>
 
@@ -472,8 +468,9 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
           >
             <DetectionRulesTab
               rules={rulesList}
-              ruleMatchingVmCounts={ruleMatchingVmCounts}
-              matchingVmCountsLoading={ruleDetectionFetching}
+              appliances={appliances}
+              onNavigateToVm={onNavigateToVm}
+              matchingVmCountsLoading={loading}
               loading={rulesFetching}
               selectionResetToken={rulesSelectionResetToken}
               error={

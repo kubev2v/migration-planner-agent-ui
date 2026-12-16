@@ -7,7 +7,9 @@ import {
 import {
   buildExpression,
   parseExpressionToConditionForm,
+  parseRuleRequestJson,
   ruleRequestToFormState,
+  selectOptionsWithValue,
 } from "./applianceRuleRequestBuilder";
 import type { ApplianceRule } from "./applianceRulesApi";
 
@@ -32,12 +34,53 @@ describe("applianceRuleRequestBuilder", () => {
     expect(parsed.value).toBe("Cisco ISE");
   });
 
+  it("parses nic_count equality expressions using form operator equals", () => {
+    const parsed = parseExpressionToConditionForm({
+      name: "nic_count",
+      expression: "nic_count = 8",
+    });
+    expect(parsed.field).toBe("nic_count");
+    expect(parsed.operator).toBe("equals");
+    expect(parsed.value).toBe("8");
+  });
+
+  it("round-trips nic_count conditions through buildExpression", () => {
+    const expression = buildExpression("nic_count", "equals", "8");
+    expect(expression).toBe("NICCount = 8");
+    const parsed = parseExpressionToConditionForm({
+      name: "nic_count",
+      expression,
+    });
+    expect(parsed.operator).toBe("equals");
+    expect(parsed.value).toBe("8");
+  });
+
+  it("parses legacy NICCount expressions from built-in rules", () => {
+    const parsed = parseExpressionToConditionForm({
+      name: "nic_count",
+      expression: "NICCount = 8",
+    });
+    expect(parsed.field).toBe("nic_count");
+    expect(parsed.operator).toBe("equals");
+    expect(parsed.value).toBe("8");
+  });
+
   it("builds contains expressions accepted by the agent parser", () => {
+    expect(buildExpression("vapp_product", "contains", "NAbox")).toBe(
+      "Name ~ /(?i)NAbox/",
+    );
+    expect(buildExpression("vapp_product", "equals", "PowerStore VSA")).toBe(
+      "Name = 'PowerStore VSA'",
+    );
+    expect(buildExpression("annotation", "contains", "fw")).toBe(
+      "Annotation ~ /(?i)fw/",
+    );
     expect(buildExpression("name", "contains", "vm")).toBe("Name ~ /(?i)vm/");
   });
 
   it("round-trips form conditions through buildExpression", () => {
     const expression = buildExpression("guest_id", "contains", "vmnix");
+    expect(expression).toBe("GuestID ~ /(?i)vmnix/");
     const parsed = parseExpressionToConditionForm({
       name: "guest_id",
       expression,
@@ -53,13 +96,13 @@ describe("applianceRuleRequestBuilder", () => {
         name: "vapp_product",
         expression: "Name ~ /PA-VM/i",
       }),
-    ).toBe("Product name contains 'PA-VM*'");
+    ).toBe('Product name contains "PA-VM"');
     expect(
       formatConditionHumanSummary({
         name: "annotation",
         expression: "Annotation = 'Cisco ISE'",
       }),
-    ).toBe("Annotation equals 'Cisco ISE'");
+    ).toBe('Annotation equals "Cisco ISE"');
   });
 
   it("derives built-in rule display names from appliance family and condition", () => {
@@ -118,6 +161,31 @@ describe("applianceRuleRequestBuilder", () => {
     ).toBe("At least 1 of 1 condition must match.");
   });
 
+  it("maps built-in vendor and category strings into form select values", () => {
+    const state = ruleRequestToFormState({
+      name: "Dell PowerStore VSA",
+      vendor: "Dell EMC",
+      category: "Storage",
+      osv_verdict: "unknown",
+      max_confidence: "high",
+      min_matched: 1,
+      conditions: [{ name: "vapp_product", expression: "vapp_product ~ /a/" }],
+    });
+    expect(state.vendor).toBe("Dell Technologies");
+    expect(state.category).toBe("Storage / backup / data protection");
+  });
+
+  it("adds unknown select values so cloned rules display category and vendor", () => {
+    const base = [
+      { value: "", label: "Select category" },
+      { value: "Firewall / NGFW", label: "Firewall / NGFW" },
+    ];
+    expect(
+      selectOptionsWithValue(base, "Migration tooling").map((o) => o.value),
+    ).toEqual(["", "Firewall / NGFW", "Migration tooling"]);
+    expect(selectOptionsWithValue(base, "Firewall / NGFW")).toBe(base);
+  });
+
   it("maps rule requests to editable form state", () => {
     const state = ruleRequestToFormState({
       name: "Palo Alto Networks VM-Series NGFW",
@@ -133,5 +201,23 @@ describe("applianceRuleRequestBuilder", () => {
     expect(state.conditions[0]?.operator).toBe("contains");
     expect(state.conditions[0]?.value).toBe("PA-VM");
     expect(state.conditions[0]?.clientKey).toBeTruthy();
+    expect(state.osvVerdict).toBe("unknown");
+  });
+
+  it("requires a valid osv_verdict when parsing JSON", () => {
+    expect(() =>
+      parseRuleRequestJson(
+        JSON.stringify({
+          name: "Test",
+          vendor: "Cisco",
+          category: "Firewall / NGFW",
+          max_confidence: "high",
+          min_matched: 1,
+          conditions: [
+            { name: "vapp_product", expression: "vapp_product ~ /a/" },
+          ],
+        }),
+      ),
+    ).toThrow(/osv_verdict/);
   });
 });

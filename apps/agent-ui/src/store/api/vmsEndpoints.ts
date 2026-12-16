@@ -14,14 +14,21 @@ import { getLatestCollectionId } from "../../api/collectionApi";
 import type { VirtualMachineWithGroupItems } from "../../pages/Groups/utils/vmGroupMembership";
 import { fetchApplianceDrawerVms } from "../../pages/VirtualMachinesOverview/components/ApplicationsTab/applianceDrawerVms";
 import {
-  type ApplianceDetectionResult,
   type ApplianceOverview,
-  detectCollectionAppliances,
-  listCollectionAppliances,
+  type ApplianceUnmatchedVmsResult,
+  fetchVmRuleEvidences,
+  filterAppliancesByVmIds,
+  filterUnmatchedVmsByIds,
+  listAllCollectionAppliances,
+  listCollectionUnmatchedVms,
+  listGroupUnmatchedVms,
+  type VmRuleEvidenceResponse,
 } from "../../pages/VirtualMachinesOverview/components/ApplicationsTab/appliancesApi";
 import { fetchApplicationDrawerVms } from "../../pages/VirtualMachinesOverview/components/ApplicationsTab/applicationDrawerVms";
 import type { ApplicationOverview } from "../../pages/VirtualMachinesOverview/components/ApplicationsTab/applicationsApi";
 import { fetchVmTableFilterOptions } from "../../pages/VirtualMachinesOverview/components/VirtualMachinesTab/vmFilterOptions";
+import { shouldScopeUnmatchedVmsToVmList } from "../../pages/VirtualMachinesOverview/components/VirtualMachinesTab/vmFilters";
+import { fetchAllMatchingVms } from "../../pages/VirtualMachinesOverview/components/VirtualMachinesTab/vmSelection";
 import type { VMTableFilterOptions } from "../../pages/VirtualMachinesOverview/components/VirtualMachinesTab/vmTableTypes";
 import {
   adjustInventoryForMigrationExcludedChange,
@@ -52,6 +59,13 @@ interface GetApplicationDrawerVmsArg {
   scopeExpression?: string;
   /** When `appliance`, match VMs by vApp product name instead of detected application. */
   matchKind?: "application" | "appliance";
+  /** When set for appliances, resolve VMs by id instead of vApp product name. */
+  applianceVmIds?: string[];
+}
+
+interface GetApplianceUnmatchedArg {
+  scopeExpression?: string;
+  groupId?: string;
 }
 
 /** A single VM's detail record with its (optional) rightsizing utilization. */
@@ -199,31 +213,72 @@ export const vmsEndpoints = agentApiSlice.injectEndpoints({
       providesTags: ["Applications"],
     }),
 
-    getAppliances: build.query<ApplianceOverview[], void>({
-      query: () => async (sdk) => {
+    getAppliances: build.query<ApplianceOverview[], string | undefined>({
+      query: (scopeExpression) => async (sdk) => {
         const collectionId = await getLatestCollectionId(sdk);
         if (!collectionId) {
           return [];
         }
-        return listCollectionAppliances(sdk, collectionId);
+        let appliances = await listAllCollectionAppliances(sdk, collectionId);
+        const trimmedScope = scopeExpression?.trim();
+        if (trimmedScope) {
+          const scopedVms = await fetchAllMatchingVms(sdk, {
+            byExpression: trimmedScope,
+          });
+          appliances = filterAppliancesByVmIds(
+            appliances,
+            new Set(scopedVms.map((vm) => vm.id)),
+          );
+        }
+        return appliances;
       },
       providesTags: ["Appliances"],
     }),
 
-    getApplianceDetectionCoverage: build.query<
-      ApplianceDetectionResult,
-      string | undefined
+    getApplianceUnmatchedVms: build.query<
+      ApplianceUnmatchedVmsResult,
+      GetApplianceUnmatchedArg | undefined
     >({
-      query: (filterExpression) => async (sdk) => {
+      query: (arg) => async (sdk) => {
+        const scopeExpression = arg?.scopeExpression;
+        const groupId = arg?.groupId;
+        if (groupId) {
+          return listGroupUnmatchedVms(sdk, groupId);
+        }
         const collectionId = await getLatestCollectionId(sdk);
         if (!collectionId) {
-          return {
-            appliances: [],
-            undetectedVmCount: 0,
-            undetectedVms: [],
-          };
+          return { unmatchedVmCount: 0, unmatchedVms: [] };
         }
-        return detectCollectionAppliances(sdk, collectionId, filterExpression);
+        const result = await listCollectionUnmatchedVms(sdk, collectionId);
+        const trimmedScope = scopeExpression?.trim();
+        if (!shouldScopeUnmatchedVmsToVmList(trimmedScope)) {
+          return result;
+        }
+        const scopedVms = await fetchAllMatchingVms(sdk, {
+          byExpression: trimmedScope,
+        });
+        const scopedIds = new Set(scopedVms.map((vm) => vm.id));
+        const unmatchedVms = filterUnmatchedVmsByIds(
+          result.unmatchedVms,
+          scopedIds,
+        );
+        return {
+          unmatchedVmCount: unmatchedVms.length,
+          unmatchedVms,
+        };
+      },
+      providesTags: ["Appliances"],
+    }),
+
+    getVmRuleEvidences: build.query<VmRuleEvidenceResponse, string>({
+      query: (vmId) => async (sdk) => {
+        const collectionId = await getLatestCollectionId(sdk);
+        if (!collectionId) {
+          throw new Error(
+            "No collection is available for appliance detection.",
+          );
+        }
+        return fetchVmRuleEvidences(sdk, collectionId, vmId);
       },
       providesTags: ["Appliances"],
     }),
@@ -237,10 +292,20 @@ export const vmsEndpoints = agentApiSlice.injectEndpoints({
       GetApplicationDrawerVmsArg
     >({
       query:
-        ({ applicationName, scopeExpression, matchKind = "application" }) =>
+        ({
+          applicationName,
+          scopeExpression,
+          matchKind = "application",
+          applianceVmIds,
+        }) =>
         (sdk) =>
           matchKind === "appliance"
-            ? fetchApplianceDrawerVms(sdk, applicationName, scopeExpression)
+            ? fetchApplianceDrawerVms(
+                sdk,
+                applicationName,
+                scopeExpression,
+                applianceVmIds,
+              )
             : fetchApplicationDrawerVms(sdk, applicationName, scopeExpression),
       providesTags: [
         { type: "Vms", id: "LIST" },
@@ -370,8 +435,9 @@ export const {
   useGetClusterUtilizationQuery,
   useGetApplicationsQuery,
   useGetAppliancesQuery,
-  useGetApplianceDetectionCoverageQuery,
-  useLazyGetApplianceDetectionCoverageQuery,
+  useGetApplianceUnmatchedVmsQuery,
+  useLazyGetApplianceUnmatchedVmsQuery,
+  useGetVmRuleEvidencesQuery,
   useGetApplicationDrawerVmsQuery,
   useSetVMExclusionMutation,
   useUpdateVirtualMachineMutation,

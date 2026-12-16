@@ -405,6 +405,24 @@ export function buildScopedVmByExpression(
   );
 }
 
+/** VM list expression added by {@link withDefaultReportInclusion} when showing all report VMs. */
+export const REPORT_INCLUSION_ALL_EXPRESSION =
+  "(migration_excluded = true or migration_excluded = false)";
+
+/**
+ * Whether unmatched VMs from rule-evidences should be intersected with the VM
+ * list scope. The default report-inclusion clause alone does not narrow scope.
+ */
+export function shouldScopeUnmatchedVmsToVmList(
+  scopeExpression?: string,
+): boolean {
+  const trimmed = scopeExpression?.trim();
+  if (!trimmed) {
+    return false;
+  }
+  return trimmed !== REPORT_INCLUSION_ALL_EXPRESSION;
+}
+
 /**
  * Applies the default VM list behavior: show both included and excluded VMs.
  * Some agent versions hide migration_excluded VMs unless the expression

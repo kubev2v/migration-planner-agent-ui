@@ -88,6 +88,24 @@ test("Yup rejects missing required values and empty condition values", async () 
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
+test("submits the selected migration readiness as osv_verdict", async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+
+  renderForm(validRequest, onSubmit);
+
+  await user.selectOptions(
+    screen.getByLabelText(/Migration readiness/),
+    "blocked",
+  );
+  await user.click(screen.getByRole("button", { name: "Create rule" }));
+
+  expect(onSubmit).toHaveBeenCalledWith({
+    ...validRequest,
+    osv_verdict: "blocked",
+  });
+});
+
 test("adds another rule condition", async () => {
   const user = userEvent.setup();
 

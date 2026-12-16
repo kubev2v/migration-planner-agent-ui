@@ -7,6 +7,15 @@ export type ApplianceRuleOsvVerdict =
   | "conditional"
   | "supported"
   | "unknown";
+
+/** Allowed values for rule `osv_verdict` (form + JSON). */
+export const APPLIANCE_RULE_OSV_VERDICTS: ApplianceRuleOsvVerdict[] = [
+  "blocked",
+  "conditional",
+  "supported",
+  "unknown",
+];
+
 export type ApplianceRuleMaxConfidence = "high" | "medium" | "low";
 
 export interface ApplianceRuleCondition {

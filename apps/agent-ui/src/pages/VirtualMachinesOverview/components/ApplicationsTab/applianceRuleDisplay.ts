@@ -1,9 +1,10 @@
 import { parseExpressionToConditionForm } from "./applianceRuleRequestBuilder";
-import type {
-  ApplianceRule,
-  ApplianceRuleCondition,
-  ApplianceRuleMaxConfidence,
-  ApplianceRuleOsvVerdict,
+import {
+  APPLIANCE_RULE_OSV_VERDICTS,
+  type ApplianceRule,
+  type ApplianceRuleCondition,
+  type ApplianceRuleMaxConfidence,
+  type ApplianceRuleOsvVerdict,
 } from "./applianceRulesApi";
 
 const CONDITION_DISPLAY: Record<string, string> = {
@@ -79,6 +80,14 @@ export function getOsvVerdictLabel(verdict: ApplianceRuleOsvVerdict): string {
   }
 }
 
+export const APPLIANCE_RULE_OSV_VERDICT_OPTIONS: {
+  value: ApplianceRuleOsvVerdict;
+  label: string;
+}[] = APPLIANCE_RULE_OSV_VERDICTS.map((value) => ({
+  value,
+  label: getOsvVerdictLabel(value),
+}));
+
 export function getOsvVerdictLabelColor(
   verdict: ApplianceRuleOsvVerdict,
 ): "green" | "orange" | "red" | "blue" {
@@ -118,16 +127,6 @@ export function getMaxConfidencePercent(
     default:
       return "25%";
   }
-}
-
-export function countMatchingVmsForRule(
-  rule: ApplianceRule,
-  applianceVmCounts: Map<string, number>,
-): number | null {
-  if (!rule.active) {
-    return null;
-  }
-  return applianceVmCounts.get(rule.name) ?? 0;
 }
 
 export function getRuleStatusLabel(rule: ApplianceRule): string {
@@ -177,11 +176,13 @@ export function formatConditionHumanSummary(
     return formatRuleConditionDetail(condition);
   }
 
+  const displayValue = trimmed.replace(/\*+$/, "");
+
   if (parsed.operator === "equals") {
-    return `${label} equals '${trimmed}'`;
+    return `${label} equals "${displayValue}"`;
   }
 
-  return `${label} contains '${trimmed}*'`;
+  return `${label} contains "${displayValue}"`;
 }
 
 export function formatRuleMatchRequirement(rule: ApplianceRule): string {
