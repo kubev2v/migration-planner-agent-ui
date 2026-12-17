@@ -19,6 +19,7 @@ export type ExportScopeId =
   | "utilization"
   | "storage-forecast"
   | "applications"
+  | "appliances"
   | "processes"
   | "groups";
 
@@ -73,6 +74,12 @@ export const EXPORT_SCOPE_OPTIONS: ExportScopeOption[] = [
     id: "applications",
     label: "Applications",
     description: "Discovered applications and VM mappings",
+  },
+  {
+    id: "appliances",
+    label: "Appliances",
+    description:
+      "Detected virtual appliances with one row per VM and matched rule",
   },
   {
     id: "processes",
