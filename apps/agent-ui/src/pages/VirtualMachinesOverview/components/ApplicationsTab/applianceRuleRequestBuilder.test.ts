@@ -6,6 +6,8 @@ import {
 } from "./applianceRuleDisplay";
 import {
   buildExpression,
+  buildRuleRequestFromForm,
+  isValidAgentRegexPattern,
   parseExpressionToConditionForm,
   parseRuleRequestJson,
   ruleRequestToFormState,
@@ -90,6 +92,45 @@ describe("applianceRuleRequestBuilder", () => {
     expect(parsed.value).toBe("vmnix");
   });
 
+  it("accepts agent regex patterns that use a (?i) prefix", () => {
+    expect(isValidAgentRegexPattern("(?i)\\bcacti")).toBe(true);
+    expect(isValidAgentRegexPattern("PA-VM")).toBe(true);
+    expect(isValidAgentRegexPattern("(?i")).toBe(false);
+  });
+
+  it("parses regex metacharacters as regex, not literal contains", () => {
+    const expression = "Annotation ~ /(?i)\\bcacti/";
+    const parsed = parseExpressionToConditionForm({
+      name: "annotation",
+      expression,
+    });
+    expect(parsed.operator).toBe("regex");
+    expect(parsed.value).toBe("(?i)\\bcacti");
+    expect(buildExpression("annotation", "regex", parsed.value)).toBe(
+      expression,
+    );
+  });
+
+  it("round-trips regex conditions through form state", () => {
+    const request = {
+      name: "Cacti",
+      vendor: "Cisco",
+      category: "Firewall / NGFW",
+      osv_verdict: "unknown" as const,
+      max_confidence: "high" as const,
+      min_matched: 1,
+      conditions: [
+        { name: "annotation", expression: "Annotation ~ /(?i)\\bcacti/" },
+      ],
+    };
+    const state = ruleRequestToFormState(request);
+    expect(state.conditions[0]?.operator).toBe("regex");
+    expect(state.conditions[0]?.value).toBe("(?i)\\bcacti");
+    expect(buildRuleRequestFromForm(state).conditions[0]?.expression).toBe(
+      "Annotation ~ /(?i)\\bcacti/",
+    );
+  });
+
   it("formats human-readable condition summaries for expanded rows", () => {
     expect(
       formatConditionHumanSummary({
@@ -103,6 +144,12 @@ describe("applianceRuleRequestBuilder", () => {
         expression: "Annotation = 'Cisco ISE'",
       }),
     ).toBe('Annotation equals "Cisco ISE"');
+    expect(
+      formatConditionHumanSummary({
+        name: "annotation",
+        expression: "Annotation ~ /(?i)\\bcacti/",
+      }),
+    ).toBe("Annotation matches /(?i)\\bcacti/");
   });
 
   it("derives built-in rule display names from appliance family and condition", () => {

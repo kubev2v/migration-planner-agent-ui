@@ -162,6 +162,30 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * Best-effort syntax check for patterns stored in `Field ~ /pattern/`. The agent
+ * accepts `(?i)` for case-insensitivity; JavaScript `RegExp` does not, so it is
+ * normalized to the `i` flag before validating.
+ */
+export function isValidAgentRegexPattern(pattern: string): boolean {
+  const trimmed = pattern.trim();
+  if (!trimmed) {
+    return false;
+  }
+  let source = trimmed;
+  let flags = "";
+  if (source.startsWith("(?i)")) {
+    source = source.slice(4);
+    flags = "i";
+  }
+  try {
+    RegExp(source, flags);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const KNOWN_CONDITION_FIELDS = new Set<string>([
   "vapp_product",
   "annotation",
@@ -197,19 +221,47 @@ function parseNicCountOperator(
   return null;
 }
 
-function unescapeRegexPattern(pattern: string): string {
-  return pattern.replace(/\\(.)/g, "$1");
+/** Chars escaped by {@link escapeRegex} when building a literal "contains" condition. */
+const LITERAL_CONTAINS_ESCAPE_CHARS = /[.*+?^${}()|[\]\\]/;
+
+/**
+ * Reverses {@link escapeRegex} only. Returns null when the pattern uses other
+ * regex syntax (e.g. `\b`), so callers can treat the condition as full regex.
+ */
+function unescapeLiteralContainsPattern(pattern: string): string | null {
+  let result = "";
+  for (let i = 0; i < pattern.length; i++) {
+    const char = pattern[i];
+    if (char === "\\") {
+      if (i + 1 >= pattern.length) {
+        return null;
+      }
+      const next = pattern[++i];
+      if (!LITERAL_CONTAINS_ESCAPE_CHARS.test(next)) {
+        return null;
+      }
+      result += next;
+      continue;
+    }
+    if (LITERAL_CONTAINS_ESCAPE_CHARS.test(char)) {
+      return null;
+    }
+    result += char;
+  }
+  return result;
 }
 
 /** Agent accepts `/pattern/` only (no trailing `i`); use `(?i)` for case-insensitive contains. */
 function parseContainsExpression(expression: string): { value: string } | null {
   const legacy = /^(\w+)\s*~\s*\/(.+)\/i$/.exec(expression);
   if (legacy) {
-    return { value: unescapeRegexPattern(legacy[2]) };
+    const value = unescapeLiteralContainsPattern(legacy[2]);
+    return value !== null ? { value } : null;
   }
   const modern = /^(\w+)\s*~\s*\/\(\?i\)(.*)\/$/.exec(expression);
   if (modern) {
-    return { value: unescapeRegexPattern(modern[2]) };
+    const value = unescapeLiteralContainsPattern(modern[2]);
+    return value !== null ? { value } : null;
   }
   return null;
 }

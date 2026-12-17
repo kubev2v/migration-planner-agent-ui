@@ -182,6 +182,10 @@ export function formatConditionHumanSummary(
     return `${label} equals "${displayValue}"`;
   }
 
+  if (parsed.operator === "regex") {
+    return `${label} matches /${trimmed}/`;
+  }
+
   return `${label} contains "${displayValue}"`;
 }
 
