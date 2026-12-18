@@ -1,4 +1,4 @@
-FROM registry.access.redhat.com/ubi9/nodejs-24-minimal@sha256:8f7c05b9be5437a1531a8aa4610c4dc6019d25a1ed082960419a91364492c6da AS builder
+FROM registry.access.redhat.com/ubi9/nodejs-24-minimal@sha256:5785218bfa0dbaf6e09bf1f3962ec347fb30907ae1dfd8482832328623cc5e54 AS builder
 USER 1001
 WORKDIR ${APP_ROOT}/repo
 COPY --chown=1001:0 . .
