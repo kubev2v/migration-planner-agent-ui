@@ -2,10 +2,14 @@ import { css } from "@emotion/css";
 import { Content, Stack, StackItem, Title } from "@patternfly/react-core";
 import type React from "react";
 import {
-  formatConditionHumanSummary,
+  formatRuleConditionDetail,
   formatRuleMatchRequirement,
+  getRuleConditionDisplayName,
 } from "./applianceRuleDisplay";
-import type { ApplianceRule } from "./applianceRulesApi";
+import type {
+  ApplianceRule,
+  ApplianceRuleCondition,
+} from "./applianceRulesApi";
 
 const expandPanelStyle = css`
   padding: var(--pf-t--global--spacer--md) var(--pf-t--global--spacer--lg)
@@ -16,18 +20,27 @@ const conditionListStyle = css`
   margin: var(--pf-t--global--spacer--sm) 0 0;
 `;
 
-const conditionLineStyle = css`
-  margin: var(--pf-t--global--spacer--sm) 0 0;
-
-  &:first-child {
-    margin-top: 0;
-  }
-`;
-
 const matchRequirementStyle = css`
   margin: var(--pf-t--global--spacer--md) 0 0;
   font-weight: var(--pf-t--global--font--weight--body--bold);
 `;
+
+const RuleConditionLine: React.FC<{ condition: ApplianceRuleCondition }> = ({
+  condition,
+}) => {
+  const expression = condition.expression?.trim();
+  if (expression) {
+    const label = getRuleConditionDisplayName(condition.name);
+    return (
+      <Content component="p">
+        {label}: <code>{expression}</code>
+      </Content>
+    );
+  }
+  return (
+    <Content component="p">{formatRuleConditionDetail(condition)}</Content>
+  );
+};
 
 interface RuleConditionsExpandPanelProps {
   rule: ApplianceRule;
@@ -46,9 +59,7 @@ export const RuleConditionsExpandPanel: React.FC<
           <StackItem
             key={`${condition.name}-${condition.expression ?? condition.function?.name ?? "condition"}`}
           >
-            <Content component="p" className={conditionLineStyle}>
-              {formatConditionHumanSummary(condition)}
-            </Content>
+            <RuleConditionLine condition={condition} />
           </StackItem>
         ))}
         <StackItem>

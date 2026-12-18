@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  formatConditionHumanSummary,
+  formatRuleConditionDetail,
   formatRuleMatchRequirement,
   getRuleDisplayName,
 } from "./applianceRuleDisplay";
@@ -96,6 +96,44 @@ describe("applianceRuleRequestBuilder", () => {
     expect(isValidAgentRegexPattern("(?i)\\bcacti")).toBe(true);
     expect(isValidAgentRegexPattern("PA-VM")).toBe(true);
     expect(isValidAgentRegexPattern("(?i")).toBe(false);
+    expect(isValidAgentRegexPattern("(?im)(?s)\\bcacti")).toBe(true);
+    expect(isValidAgentRegexPattern("(?u)\\bcacti")).toBe(true);
+  });
+
+  it("round-trips contains values that include a slash", () => {
+    const expression = buildExpression("annotation", "contains", "foo/bar");
+    expect(expression).toBe("Annotation ~ /(?i)foo\\/bar/");
+    const parsed = parseExpressionToConditionForm({
+      name: "annotation",
+      expression,
+    });
+    expect(parsed.operator).toBe("contains");
+    expect(parsed.value).toBe("foo/bar");
+    expect(
+      buildRuleRequestFromForm(
+        ruleRequestToFormState({
+          name: "Slash test",
+          vendor: "Cisco",
+          category: "Firewall / NGFW",
+          osv_verdict: "unknown",
+          max_confidence: "high",
+          min_matched: 1,
+          conditions: [{ name: "annotation", expression }],
+        }),
+      ).conditions[0]?.expression,
+    ).toBe(expression);
+  });
+
+  it("parses legacy /pattern/i regex forms into modern regex values", () => {
+    const parsed = parseExpressionToConditionForm({
+      name: "annotation",
+      expression: "Annotation ~ /\\bcacti/i",
+    });
+    expect(parsed.operator).toBe("regex");
+    expect(parsed.value).toBe("(?i)\\bcacti");
+    expect(buildExpression("annotation", "regex", parsed.value)).toBe(
+      "Annotation ~ /(?i)\\bcacti/",
+    );
   });
 
   it("parses regex metacharacters as regex, not literal contains", () => {
@@ -131,25 +169,19 @@ describe("applianceRuleRequestBuilder", () => {
     );
   });
 
-  it("formats human-readable condition summaries for expanded rows", () => {
+  it("returns stored expressions verbatim for rule condition detail", () => {
     expect(
-      formatConditionHumanSummary({
+      formatRuleConditionDetail({
         name: "vapp_product",
         expression: "Name ~ /PA-VM/i",
       }),
-    ).toBe('Product name contains "PA-VM"');
+    ).toBe("Name ~ /PA-VM/i");
     expect(
-      formatConditionHumanSummary({
-        name: "annotation",
-        expression: "Annotation = 'Cisco ISE'",
-      }),
-    ).toBe('Annotation equals "Cisco ISE"');
-    expect(
-      formatConditionHumanSummary({
+      formatRuleConditionDetail({
         name: "annotation",
         expression: "Annotation ~ /(?i)\\bcacti/",
       }),
-    ).toBe("Annotation matches /(?i)\\bcacti/");
+    ).toBe("Annotation ~ /(?i)\\bcacti/");
   });
 
   it("derives built-in rule display names from appliance family and condition", () => {

@@ -1,4 +1,3 @@
-import { parseExpressionToConditionForm } from "./applianceRuleRequestBuilder";
 import {
   APPLIANCE_RULE_OSV_VERDICTS,
   type ApplianceRule,
@@ -156,37 +155,6 @@ export function formatRuleConditionDetail(
     return condition.expression;
   }
   return "—";
-}
-
-/** User-facing condition summary for expanded rule rows (matches design copy). */
-export function formatConditionHumanSummary(
-  condition: ApplianceRuleCondition,
-): string {
-  const geometry = condition.function?.disk_geometry;
-  if (geometry) {
-    const disks = geometry.disks.join(", ");
-    return `Disk geometry (${geometry.mode}) matches sizes ${disks} MiB within ${geometry.tolerance_mib} MiB tolerance`;
-  }
-
-  const parsed = parseExpressionToConditionForm(condition);
-  const label = getRuleConditionDisplayName(condition.name);
-  const trimmed = parsed.value.trim();
-
-  if (!trimmed) {
-    return formatRuleConditionDetail(condition);
-  }
-
-  const displayValue = trimmed.replace(/\*+$/, "");
-
-  if (parsed.operator === "equals") {
-    return `${label} equals "${displayValue}"`;
-  }
-
-  if (parsed.operator === "regex") {
-    return `${label} matches /${trimmed}/`;
-  }
-
-  return `${label} contains "${displayValue}"`;
 }
 
 export function formatRuleMatchRequirement(rule: ApplianceRule): string {

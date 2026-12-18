@@ -162,22 +162,41 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** Strip leading agent inline flag groups and map supported flags for JS validation. */
+function stripAgentInlineRegexFlags(pattern: string): {
+  source: string;
+  flags: string;
+} {
+  let source = pattern;
+  const flagSet = new Set<string>();
+  while (true) {
+    const group = /^\(\?([a-z]+)\)/.exec(source);
+    if (!group) {
+      break;
+    }
+    for (const char of group[1]) {
+      if (char === "i" || char === "m" || char === "s") {
+        flagSet.add(char);
+      }
+    }
+    source = source.slice(group[0].length);
+  }
+  const flags = ["i", "m", "s"].filter((flag) => flagSet.has(flag)).join("");
+  return { source, flags };
+}
+
 /**
  * Best-effort syntax check for patterns stored in `Field ~ /pattern/`. The agent
- * accepts `(?i)` for case-insensitivity; JavaScript `RegExp` does not, so it is
- * normalized to the `i` flag before validating.
+ * accepts inline `(?i)` / `(?m)` / `(?s)` groups; they are normalized to
+ * JavaScript `RegExp` flags before validating. Unsupported inline flags are
+ * stripped without failing validation.
  */
 export function isValidAgentRegexPattern(pattern: string): boolean {
   const trimmed = pattern.trim();
   if (!trimmed) {
     return false;
   }
-  let source = trimmed;
-  let flags = "";
-  if (source.startsWith("(?i)")) {
-    source = source.slice(4);
-    flags = "i";
-  }
+  const { source, flags } = stripAgentInlineRegexFlags(trimmed);
   try {
     RegExp(source, flags);
     return true;
@@ -237,6 +256,10 @@ function unescapeLiteralContainsPattern(pattern: string): string | null {
         return null;
       }
       const next = pattern[++i];
+      if (next === "/") {
+        result += "/";
+        continue;
+      }
       if (!LITERAL_CONTAINS_ESCAPE_CHARS.test(next)) {
         return null;
       }
@@ -264,6 +287,20 @@ function parseContainsExpression(expression: string): { value: string } | null {
     return value !== null ? { value } : null;
   }
   return null;
+}
+
+const LEGACY_SLASH_I_EXPRESSION = /^(\w+)\s*~\s*\/(.+)\/i$/;
+
+/** Legacy `Field ~ /PATTERN/i` with regex syntax (not a literal contains value). */
+function parseLegacySlashIRegexValue(expression: string): string | null {
+  const legacy = LEGACY_SLASH_I_EXPRESSION.exec(expression);
+  if (!legacy) {
+    return null;
+  }
+  if (unescapeLiteralContainsPattern(legacy[2]) !== null) {
+    return null;
+  }
+  return `(?i)${legacy[2]}`;
 }
 
 /** Maps expression conditions back into form fields when the shape is recognized. */
@@ -344,6 +381,16 @@ export function parseExpressionToConditionForm(
       operator:
         defaultOperatorForField(field) === "equals" ? "equals" : "contains",
       value: contains.value,
+    });
+  }
+
+  const legacySlashIRegex = parseLegacySlashIRegexValue(expression);
+  if (legacySlashIRegex) {
+    return newRuleConditionFormState({
+      field,
+      operator:
+        defaultOperatorForField(field) === "equals" ? "equals" : "regex",
+      value: legacySlashIRegex,
     });
   }
 
