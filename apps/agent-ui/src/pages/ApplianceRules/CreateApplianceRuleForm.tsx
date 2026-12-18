@@ -34,6 +34,7 @@ import {
   APPLIANCE_VENDOR_OPTIONS,
   buildRuleRequestFromForm,
   type CreateRuleFormState,
+  isValidAgentRegexPattern,
   newRuleConditionFormState,
   RULE_CONDITION_FIELD_OPTIONS,
   type RuleConditionField,
@@ -85,12 +86,7 @@ const conditionSchema = yup.object({
       if (this.parent.operator !== "regex" || !value) {
         return true;
       }
-      try {
-        new RegExp(value);
-        return true;
-      } catch {
-        return false;
-      }
+      return isValidAgentRegexPattern(value);
     })
     .test(
       "valid-disk-sizes",

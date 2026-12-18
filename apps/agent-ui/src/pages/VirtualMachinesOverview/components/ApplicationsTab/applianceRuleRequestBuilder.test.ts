@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  formatConditionHumanSummary,
+  formatRuleConditionDetail,
   formatRuleMatchRequirement,
   getRuleDisplayName,
 } from "./applianceRuleDisplay";
 import {
   buildExpression,
+  buildRuleRequestFromForm,
+  isValidAgentRegexPattern,
   parseExpressionToConditionForm,
   parseRuleRequestJson,
   ruleRequestToFormState,
@@ -90,19 +92,96 @@ describe("applianceRuleRequestBuilder", () => {
     expect(parsed.value).toBe("vmnix");
   });
 
-  it("formats human-readable condition summaries for expanded rows", () => {
+  it("accepts agent regex patterns that use a (?i) prefix", () => {
+    expect(isValidAgentRegexPattern("(?i)\\bcacti")).toBe(true);
+    expect(isValidAgentRegexPattern("PA-VM")).toBe(true);
+    expect(isValidAgentRegexPattern("(?i")).toBe(false);
+    expect(isValidAgentRegexPattern("(?im)(?s)\\bcacti")).toBe(true);
+    expect(isValidAgentRegexPattern("(?u)\\bcacti")).toBe(true);
+  });
+
+  it("round-trips contains values that include a slash", () => {
+    const expression = buildExpression("annotation", "contains", "foo/bar");
+    expect(expression).toBe("Annotation ~ /(?i)foo\\/bar/");
+    const parsed = parseExpressionToConditionForm({
+      name: "annotation",
+      expression,
+    });
+    expect(parsed.operator).toBe("contains");
+    expect(parsed.value).toBe("foo/bar");
     expect(
-      formatConditionHumanSummary({
+      buildRuleRequestFromForm(
+        ruleRequestToFormState({
+          name: "Slash test",
+          vendor: "Cisco",
+          category: "Firewall / NGFW",
+          osv_verdict: "unknown",
+          max_confidence: "high",
+          min_matched: 1,
+          conditions: [{ name: "annotation", expression }],
+        }),
+      ).conditions[0]?.expression,
+    ).toBe(expression);
+  });
+
+  it("parses legacy /pattern/i regex forms into modern regex values", () => {
+    const parsed = parseExpressionToConditionForm({
+      name: "annotation",
+      expression: "Annotation ~ /\\bcacti/i",
+    });
+    expect(parsed.operator).toBe("regex");
+    expect(parsed.value).toBe("(?i)\\bcacti");
+    expect(buildExpression("annotation", "regex", parsed.value)).toBe(
+      "Annotation ~ /(?i)\\bcacti/",
+    );
+  });
+
+  it("parses regex metacharacters as regex, not literal contains", () => {
+    const expression = "Annotation ~ /(?i)\\bcacti/";
+    const parsed = parseExpressionToConditionForm({
+      name: "annotation",
+      expression,
+    });
+    expect(parsed.operator).toBe("regex");
+    expect(parsed.value).toBe("(?i)\\bcacti");
+    expect(buildExpression("annotation", "regex", parsed.value)).toBe(
+      expression,
+    );
+  });
+
+  it("round-trips regex conditions through form state", () => {
+    const request = {
+      name: "Cacti",
+      vendor: "Cisco",
+      category: "Firewall / NGFW",
+      osv_verdict: "unknown" as const,
+      max_confidence: "high" as const,
+      min_matched: 1,
+      conditions: [
+        { name: "annotation", expression: "Annotation ~ /(?i)\\bcacti/" },
+      ],
+    };
+    const state = ruleRequestToFormState(request);
+    expect(state.conditions[0]?.operator).toBe("regex");
+    expect(state.conditions[0]?.value).toBe("(?i)\\bcacti");
+    expect(buildRuleRequestFromForm(state).conditions[0]?.expression).toBe(
+      "Annotation ~ /(?i)\\bcacti/",
+    );
+  });
+
+  it("returns stored expressions verbatim for rule condition detail", () => {
+    expect(
+      formatRuleConditionDetail({
         name: "vapp_product",
         expression: "Name ~ /PA-VM/i",
       }),
-    ).toBe('Product name contains "PA-VM"');
+    ).toBe("Name ~ /PA-VM/i");
     expect(
-      formatConditionHumanSummary({
+      formatRuleConditionDetail({
         name: "annotation",
-        expression: "Annotation = 'Cisco ISE'",
+        expression: "Annotation ~ /(?i)\\bcacti/",
       }),
-    ).toBe('Annotation equals "Cisco ISE"');
+    ).toBe("Annotation ~ /(?i)\\bcacti/");
   });
 
   it("derives built-in rule display names from appliance family and condition", () => {
