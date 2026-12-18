@@ -1,8 +1,5 @@
 import type { VirtualMachine } from "@openshift-migration-advisor/offline-analyzer-sdk";
-import {
-  VmVSphereAnnotationDisplay,
-  VmVSphereTagsLabelGroup,
-} from "@openshift-migration-advisor/shared-components";
+import { VmVSphereTagsLabelGroup } from "@openshift-migration-advisor/shared-components";
 import {
   Button,
   Dropdown,
@@ -26,7 +23,6 @@ import {
   getMigrationExcluded,
   getVmGuestOs,
   getVmTags,
-  getVmVSphereAnnotation,
   getVmVSphereTags,
 } from "../../virtualMachineParsing";
 import { renderVmStatus } from "./vmTableCellRenderers";
@@ -189,14 +185,6 @@ export const VMTableGrid: React.FC<VMTableGridProps> = ({
                 {isColumnVisible("vsphereTags") && (
                   <Td dataLabel="vSphere tags">
                     <VmVSphereTagsLabelGroup tags={getVmVSphereTags(vm)} />
-                  </Td>
-                )}
-                {isColumnVisible("vsphereAnnotation") && (
-                  <Td dataLabel="vSphere annotation" modifier="truncate">
-                    <VmVSphereAnnotationDisplay
-                      annotation={getVmVSphereAnnotation(vm)}
-                      variant="table"
-                    />
                   </Td>
                 )}
                 {isColumnVisible("groups") && (
