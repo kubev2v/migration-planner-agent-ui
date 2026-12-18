@@ -14,6 +14,12 @@ describe("scopesToExportParam", () => {
     );
   });
 
+  it("includes the appliances scope in the export param", () => {
+    expect(scopesToExportParam(["overview", "appliances"])).toBe(
+      "overview,appliances",
+    );
+  });
+
   it("returns undefined when no scopes are selected", () => {
     expect(scopesToExportParam([])).toBeUndefined();
   });
