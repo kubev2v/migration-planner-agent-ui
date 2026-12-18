@@ -6,7 +6,6 @@ export type ColumnKey =
   | "name"
   | "labels"
   | "vsphereTags"
-  | "vsphereAnnotation"
   | "groups"
   | "vCenterState"
   | "id"
@@ -43,7 +42,6 @@ export const Columns: Record<ColumnKey, string> = {
   name: "Name",
   labels: "Labels",
   vsphereTags: "vSphere tags",
-  vsphereAnnotation: "vSphere annotation",
   groups: "Groups",
   vCenterState: "Status",
   migratable: "Migration Readiness",
@@ -58,13 +56,8 @@ export const Columns: Record<ColumnKey, string> = {
 
 export const ALL_COLUMN_KEYS = Object.keys(Columns) as ColumnKey[];
 
-/** Optional table columns that stay off until the user enables them in Manage columns. */
-export const HIDDEN_BY_DEFAULT_COLUMNS: ColumnKey[] = ["vsphereAnnotation"];
-
 export const MANDATORY_COLUMNS: ColumnKey[] = ["name"];
-export const DEFAULT_VISIBLE_COLUMNS: ColumnKey[] = ALL_COLUMN_KEYS.filter(
-  (key) => !HIDDEN_BY_DEFAULT_COLUMNS.includes(key),
-);
+export const DEFAULT_VISIBLE_COLUMNS: ColumnKey[] = [...ALL_COLUMN_KEYS];
 
 export const COMPACT_VISIBLE_COLUMNS: ColumnKey[] = [
   "name",
@@ -113,12 +106,7 @@ export const getColumnModifier = (key: ColumnKey) => {
   if (key === "issues" || key === "migratable") {
     return "fitContent";
   }
-  if (
-    key === "labels" ||
-    key === "vsphereTags" ||
-    key === "vsphereAnnotation" ||
-    key === "groups"
-  ) {
+  if (key === "labels" || key === "vsphereTags" || key === "groups") {
     return "wrap";
   }
   if (key === "guestOs") {
