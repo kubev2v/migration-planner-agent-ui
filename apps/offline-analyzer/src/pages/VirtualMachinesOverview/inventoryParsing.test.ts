@@ -64,6 +64,7 @@ const vm: VirtualMachineWithExclusion = {
   issueCount: 0,
   migratable: true,
   migrationExcluded: false,
+  metadata: {},
 };
 
 describe("adjustInventoryForMigrationExcludedChange", () => {

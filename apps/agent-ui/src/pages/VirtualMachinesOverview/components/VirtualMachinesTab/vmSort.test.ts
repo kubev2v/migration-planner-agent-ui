@@ -23,6 +23,7 @@ const createMockVM = (
   diskSize: 100000,
   memory: 8192,
   issueCount: 0,
+  metadata: {},
   inspectionStatus: inspectionStatus?.state
     ? {
         state: inspectionStatus.state,
