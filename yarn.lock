@@ -674,10 +674,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@openshift-migration-advisor/agent-sdk@npm:0.35.0-ec87543db19a":
-  version: 0.35.0-ec87543db19a
-  resolution: "@openshift-migration-advisor/agent-sdk@npm:0.35.0-ec87543db19a"
-  checksum: 10c0/297d04893ff66e33ca71bc1cad9b6e1eec7954355625917338f6efe4b58e08f59f5ea539d51758b26a6d4e4a445068b9af78cef6a06c82b8c83e06d5a07bb31f
+"@openshift-migration-advisor/agent-sdk@npm:0.35.0-8cbce058cff7":
+  version: 0.35.0-8cbce058cff7
+  resolution: "@openshift-migration-advisor/agent-sdk@npm:0.35.0-8cbce058cff7"
+  checksum: 10c0/acaa3f2edf93e888a622c5fb11da0bc23627fa37a40982cfa4b6ca758567985918dd4fbb5f668c2c98ae247664bc1c9e0ee408697c84452b2eb85ed5154eb988
   languageName: node
   linkType: hard
 
@@ -687,7 +687,7 @@ __metadata:
   dependencies:
     "@emotion/css": "npm:^11.13.5"
     "@hookform/resolvers": "npm:^5.9.2"
-    "@openshift-migration-advisor/agent-sdk": "npm:0.35.0-ec87543db19a"
+    "@openshift-migration-advisor/agent-sdk": "npm:0.35.0-8cbce058cff7"
     "@openshift-migration-advisor/shared-components": "workspace:*"
     "@patternfly/react-charts": "npm:^8.7.0"
     "@patternfly/react-component-groups": "npm:^6.7.0"
@@ -718,10 +718,10 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@openshift-migration-advisor/offline-analyzer-sdk@npm:0.33.1-d63d5073ca08":
-  version: 0.33.1-d63d5073ca08
-  resolution: "@openshift-migration-advisor/offline-analyzer-sdk@npm:0.33.1-d63d5073ca08"
-  checksum: 10c0/b049427ea1d44d3378b98c2713709eb1d65a815df6bd228e43ba22241bca449af5b940601ce4c0be13677fd92168d6b8941b326d24b73c3a6bf424fce4262db1
+"@openshift-migration-advisor/offline-analyzer-sdk@npm:0.35.0-8cbce058cff7":
+  version: 0.35.0-8cbce058cff7
+  resolution: "@openshift-migration-advisor/offline-analyzer-sdk@npm:0.35.0-8cbce058cff7"
+  checksum: 10c0/810debc60b4cb103a955e7118f1a59f4fb7fc0a31c090d20fc5c2a5e63f885f64b6f6673b612297a9ae9b052711cc6d8aec03cf310edbc12fff7034700d20d5f
   languageName: node
   linkType: hard
 
@@ -731,7 +731,7 @@ __metadata:
   dependencies:
     "@emotion/css": "npm:^11.13.5"
     "@hookform/resolvers": "npm:^5.9.2"
-    "@openshift-migration-advisor/offline-analyzer-sdk": "npm:0.33.1-d63d5073ca08"
+    "@openshift-migration-advisor/offline-analyzer-sdk": "npm:0.35.0-8cbce058cff7"
     "@openshift-migration-advisor/shared-components": "workspace:*"
     "@patternfly/react-charts": "npm:^8.7.0"
     "@patternfly/react-component-groups": "npm:^6.7.0"

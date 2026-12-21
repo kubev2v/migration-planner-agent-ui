@@ -27,6 +27,7 @@ const LIST_VM_TEMPLATE = {
   diskSize: 1,
   memory: 1,
   issueCount: 0,
+  metadata: {},
 };
 
 function listVmListJson(total: number) {
