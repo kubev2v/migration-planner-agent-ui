@@ -1,5 +1,5 @@
 import type { VirtualMachine } from "@openshift-migration-advisor/offline-analyzer-sdk";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   getMigrationExcluded,
   getVmGuestOs,
@@ -8,6 +8,7 @@ import {
   getVmTags,
   getVmVSphereAnnotation,
   getVmVSphereTags,
+  listLatestVirtualMachinesWithMetadata,
   normalizeVirtualMachine,
   virtualMachineDetailFromJson,
   virtualMachineFromListJson,
@@ -23,6 +24,7 @@ const baseVm: VirtualMachine = {
   diskSize: 1,
   memory: 1,
   issueCount: 0,
+  metadata: {},
 };
 
 describe("normalizeVirtualMachine", () => {
@@ -94,7 +96,7 @@ describe("getVmVSphereTags", () => {
 });
 
 describe("virtualMachineFromListJson", () => {
-  it("preserves metadata omitted from the list SDK model", () => {
+  it("normalizes metadata on list rows", () => {
     const vm = virtualMachineFromListJson({
       ...baseVm,
       metadata: { Forklift: ["migrated"] },
@@ -135,5 +137,38 @@ describe("virtualMachineDetailFromJson", () => {
     const vm = virtualMachineDetailFromJson(detailJson);
     expect(getVmVSphereTags(vm)).toEqual(["ami:ttt", "Forklift:migrated"]);
     expect(getVmVSphereAnnotation(vm)).toBe("VM");
+  });
+});
+
+describe("listLatestVirtualMachinesWithMetadata", () => {
+  it("does not fetch VM detail for vSphere tags on the table", async () => {
+    const listJson = {
+      virtualMachines: [
+        {
+          ...baseVm,
+          metadata: { Environment: ["Production"] },
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageCount: 1,
+    };
+    const getLatestVirtualMachineRaw = vi.fn();
+    const sdk = {
+      listLatestVirtualMachinesRaw: vi.fn(async () => ({
+        raw: { json: async () => listJson },
+      })),
+      getLatestVirtualMachineRaw,
+    };
+
+    const result = await listLatestVirtualMachinesWithMetadata(
+      sdk as never,
+      {},
+    );
+
+    expect(getLatestVirtualMachineRaw).not.toHaveBeenCalled();
+    expect(getVmVSphereTags(result.virtualMachines[0])).toEqual([
+      "Environment:Production",
+    ]);
   });
 });

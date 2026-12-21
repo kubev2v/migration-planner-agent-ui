@@ -38,6 +38,7 @@ function stubVmRow(vm: ApplianceVm): VirtualMachineWithGroupItems {
     memory: 0,
     issueCount: 0,
     migratable: false,
+    metadata: {},
     groupItems: [],
   };
 }
