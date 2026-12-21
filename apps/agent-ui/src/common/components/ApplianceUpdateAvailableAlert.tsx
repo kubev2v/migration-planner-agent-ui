@@ -10,7 +10,7 @@ import {
 import { BellIcon, ExternalLinkAltIcon } from "@patternfly/react-icons";
 import type React from "react";
 import { Link } from "react-router-dom";
-import { MIGRATION_ADVISOR_RELEASE_NOTES_URL } from "./redHatSharingLinks";
+import { MIGRATION_ADVISOR_UPDATE_NOTES } from "./redHatSharingLinks";
 
 const updateAlertStyle = css`
   border-inline-start-color: var(--pf-t--global--color--teal--default);
@@ -90,7 +90,7 @@ export const ApplianceUpdateAvailableAlert: React.FC<
               variant="link"
               isInline
               component="a"
-              href={MIGRATION_ADVISOR_RELEASE_NOTES_URL}
+              href={MIGRATION_ADVISOR_UPDATE_NOTES}
               target="_blank"
               rel="noopener noreferrer"
             >
