@@ -100,6 +100,7 @@ export const ApplicationVmsDrawer: React.FC<ApplicationVmsDrawerProps> = ({
         memory: 0,
         issueCount: 0,
         migratable: false,
+        metadata: {},
         groupItems: [],
       })),
     [application.vms],

@@ -1,5 +1,5 @@
 import type { VirtualMachine } from "@openshift-migration-advisor/agent-sdk";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   getMigrationExcluded,
   getVmGuestOs,
@@ -7,6 +7,7 @@ import {
   getVmOsTools,
   getVmTags,
   getVmVSphereTags,
+  listLatestVirtualMachinesWithMetadata,
   normalizeVirtualMachine,
   virtualMachineFromListJson,
 } from "./virtualMachineParsing";
@@ -21,6 +22,7 @@ const baseVm: VirtualMachine = {
   diskSize: 1,
   memory: 1,
   issueCount: 0,
+  metadata: {},
 };
 
 describe("normalizeVirtualMachine", () => {
@@ -92,7 +94,7 @@ describe("getVmVSphereTags", () => {
 });
 
 describe("virtualMachineFromListJson", () => {
-  it("preserves metadata omitted from the list SDK model", () => {
+  it("normalizes metadata on list rows", () => {
     const vm = virtualMachineFromListJson({
       ...baseVm,
       metadata: { Forklift: ["migrated"] },
@@ -106,5 +108,38 @@ describe("virtualMachineFromListJson", () => {
       metadata: { Forklift: "migrated" },
     });
     expect(getVmVSphereTags(vm)).toEqual(["Forklift:migrated"]);
+  });
+});
+
+describe("listLatestVirtualMachinesWithMetadata", () => {
+  it("does not fetch VM detail for vSphere tags on the table", async () => {
+    const listJson = {
+      virtualMachines: [
+        {
+          ...baseVm,
+          metadata: { Environment: ["Production"] },
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageCount: 1,
+    };
+    const getLatestVirtualMachine = vi.fn();
+    const sdk = {
+      listLatestVirtualMachinesRaw: vi.fn(async () => ({
+        raw: { json: async () => listJson },
+      })),
+      getLatestVirtualMachine,
+    };
+
+    const result = await listLatestVirtualMachinesWithMetadata(
+      sdk as never,
+      {},
+    );
+
+    expect(getLatestVirtualMachine).not.toHaveBeenCalled();
+    expect(getVmVSphereTags(result.virtualMachines[0])).toEqual([
+      "Environment:Production",
+    ]);
   });
 });

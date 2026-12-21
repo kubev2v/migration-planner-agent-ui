@@ -12,6 +12,7 @@ const createMockVM = (id: string): VirtualMachine => ({
   diskSize: 100000,
   memory: 8192,
   issueCount: 0,
+  metadata: {},
 });
 
 describe("Labels Sort", () => {

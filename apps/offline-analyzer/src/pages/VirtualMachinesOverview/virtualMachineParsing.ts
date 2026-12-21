@@ -47,9 +47,7 @@ export function getVmVSphereAnnotation(
 
 export type VirtualMachineWithExclusion = VirtualMachine & {
   migrationExcluded?: boolean;
-  /** Present on list rows when API returns vSphere metadata (SDK list model may omit it). */
-  metadata?: VmVSphereMetadata;
-  /** vSphere annotation when the list payload includes it. */
+  /** vSphere annotation when the list payload includes it (not on list SDK model). */
   annotation?: string;
 };
 
@@ -131,7 +129,7 @@ export function normalizeVirtualMachines(
   return (vms ?? []).map(normalizeVirtualMachine);
 }
 
-/** List items may include `metadata` before the SDK list model adds the field. */
+/** Parses list VM JSON and normalizes vSphere metadata values for display/filters. */
 export function virtualMachineFromListJson(
   json: unknown,
 ): VirtualMachineWithExclusion {
@@ -145,21 +143,18 @@ export function virtualMachineFromListJson(
   const vm = normalizeVirtualMachine(
     VirtualMachineFromJSON(record) as VirtualMachineWithExclusion,
   );
-  const extras: VirtualMachineWithExclusion = { ...vm };
-  if (metadata) {
-    extras.metadata = metadata;
+  if (!metadata && !annotation) {
+    return vm;
   }
-  if (annotation) {
-    extras.annotation = annotation;
-  }
-  if (metadata || annotation) {
-    return extras;
-  }
-  return vm;
+  return {
+    ...vm,
+    ...(metadata ? { metadata: metadataForSdkModel(metadata) } : {}),
+    ...(annotation ? { annotation } : {}),
+  };
 }
 
-/** SDK detail `metadata` uses mutable `string[]` values. */
-function metadataForDetailModel(metadata: VmVSphereMetadata): {
+/** SDK list/detail `metadata` uses mutable `string[]` values. */
+function metadataForSdkModel(metadata: VmVSphereMetadata): {
   [key: string]: string[];
 } {
   return Object.fromEntries(
@@ -186,7 +181,7 @@ export function virtualMachineDetailFromJson(
   return {
     ...vm,
     ...(annotation !== undefined ? { annotation } : {}),
-    ...(metadata ? { metadata: metadataForDetailModel(metadata) } : {}),
+    ...(metadata ? { metadata: metadataForSdkModel(metadata) } : {}),
   };
 }
 
@@ -217,53 +212,12 @@ export function parseVirtualMachineListResponse(
   };
 }
 
-async function enrichVirtualMachinesWithMetadataFromDetail(
-  sdk: DefaultApiInterface,
-  vms: VirtualMachineWithExclusion[],
-): Promise<VirtualMachineWithExclusion[]> {
-  const missing = vms.filter((vm) => !getVmVSphereMetadata(vm));
-  if (missing.length === 0) {
-    return vms;
-  }
-
-  const metadataById = new Map<string, VmVSphereMetadata>();
-  await Promise.all(
-    missing.map(async (vm) => {
-      try {
-        const detail = await getLatestVirtualMachineWithVSphere(sdk, {
-          vmId: vm.id,
-        });
-        const metadata = getVmVSphereMetadata(detail);
-        if (metadata) {
-          metadataById.set(vm.id, metadata);
-        }
-      } catch {
-        // Best-effort: table still renders when a detail lookup fails.
-      }
-    }),
-  );
-
-  if (metadataById.size === 0) {
-    return vms;
-  }
-
-  return vms.map((vm) => {
-    const metadata = metadataById.get(vm.id);
-    return metadata ? { ...vm, metadata } : vm;
-  });
-}
-
-/** Preserves vSphere `metadata` stripped by generated `VirtualMachineFromJSON`. */
+/** Lists VMs from raw JSON so vSphere metadata values can be normalized for the table. */
 export async function listLatestVirtualMachinesWithMetadata(
   sdk: DefaultApiInterface,
   params: Parameters<DefaultApiInterface["listLatestVirtualMachines"]>[0],
 ): Promise<VirtualMachineListResponse> {
   const response = await sdk.listLatestVirtualMachinesRaw(params);
   const json = await response.raw.json();
-  const parsed = parseVirtualMachineListResponse(json);
-  const virtualMachines = await enrichVirtualMachinesWithMetadataFromDetail(
-    sdk,
-    parsed.virtualMachines as VirtualMachineWithExclusion[],
-  );
-  return { ...parsed, virtualMachines };
+  return parseVirtualMachineListResponse(json);
 }

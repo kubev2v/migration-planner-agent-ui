@@ -25,6 +25,7 @@ function vm(
     memory: 0,
     issueCount: 0,
     migratable: false,
+    metadata: {},
     ...(state ? { inspectionStatus: { state } } : {}),
   };
 }

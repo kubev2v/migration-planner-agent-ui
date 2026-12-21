@@ -78,6 +78,7 @@ const EMPTY_VM: VirtualMachine = {
   memory: 0,
   issueCount: 0,
   migratable: false,
+  metadata: {},
 };
 
 export const VirtualMachinesView: React.FC<VirtualMachinesViewProps> = ({
