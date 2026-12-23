@@ -38,11 +38,7 @@ import { RemoveVCenterConnectionModal } from "./RemoveVCenterConnectionModal";
 import { VCenterCredentialsModal } from "./VCenterCredentialsModal";
 
 type CredentialStatusType =
-  | "error"
-  | "loading"
-  | "connected"
-  | "removed"
-  | "editing";
+  "error" | "loading" | "connected" | "removed" | "editing";
 
 function deriveCredentialStatusType(
   isEditModalOpen: boolean,

@@ -7,10 +7,7 @@ export type MemoryOvercommitRatio = 1 | 2 | 4;
 export type HAReplicaCount = 1 | 2 | 3;
 
 export type ClusterMode =
-  | "full-ha"
-  | "compact"
-  | "single-node"
-  | "hosted-control-plane";
+  "full-ha" | "compact" | "single-node" | "hosted-control-plane";
 
 export const isControlPlaneOnlyClusterMode = (mode: ClusterMode): boolean =>
   mode === "single-node" || mode === "compact";

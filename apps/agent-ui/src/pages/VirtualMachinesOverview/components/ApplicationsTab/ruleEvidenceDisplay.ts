@@ -24,11 +24,7 @@ export function getVmRuleEvidenceResultLabel(
 }
 
 export type RuleEvaluationFilter =
-  | "all"
-  | "matched"
-  | "did_not_match"
-  | "data_unavailable"
-  | "skipped";
+  "all" | "matched" | "did_not_match" | "data_unavailable" | "skipped";
 
 /** Result filter options for the VM detection details drawer (rule-evidences). */
 export const RULE_EVALUATION_FILTER_OPTIONS: {
@@ -65,9 +61,7 @@ export function getRuleEvaluationFilterLabel(
 }
 
 export type UnmatchedListEvaluationFilter =
-  | "all"
-  | "did_not_match"
-  | "missing_data";
+  "all" | "did_not_match" | "missing_data";
 
 export const UNMATCHED_VM_EVALUATION_FILTER_OPTIONS: {
   value: UnmatchedListEvaluationFilter;

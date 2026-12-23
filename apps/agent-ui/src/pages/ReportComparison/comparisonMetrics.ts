@@ -5,10 +5,7 @@ import type {
 } from "@openshift-migration-advisor/agent-sdk";
 
 export type ComparisonMetricKey =
-  | "migratable"
-  | "nonMigratable"
-  | "totalVMs"
-  | "clusters";
+  "migratable" | "nonMigratable" | "totalVMs" | "clusters";
 
 export const COMPARISON_METRICS: Array<{
   key: ComparisonMetricKey;
