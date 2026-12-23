@@ -47,9 +47,14 @@ export default function SelectFormGroup({
           >
             {options.map((option) => (
               <FormSelectOption
-                key={option.value}
+                key={
+                  option.value === ""
+                    ? `${id}-placeholder`
+                    : `${id}-${option.value}`
+                }
                 value={option.value}
                 label={option.label}
+                isPlaceholder={option.value === ""}
               />
             ))}
           </FormSelect>

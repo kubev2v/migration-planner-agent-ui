@@ -92,6 +92,55 @@ describe("applianceRuleRequestBuilder", () => {
     expect(parsed.value).toBe("vmnix");
   });
 
+  it("round-trips configured guest OS and VMware Tools OS conditions", () => {
+    const configOs = "Other Linux (64-bit)";
+    const configExpression = buildExpression("guest_id", "equals", configOs);
+    expect(configExpression).toBe(`GuestID = '${configOs}'`);
+    expect(
+      parseExpressionToConditionForm({
+        name: "guest_id",
+        expression: configExpression,
+      }),
+    ).toMatchObject({
+      field: "guest_id",
+      operator: "equals",
+      value: configOs,
+    });
+
+    const toolsExpression = buildExpression("os_tools", "contains", "photon");
+    expect(toolsExpression).toBe("os_tools ~ /(?i)photon/");
+    expect(
+      ruleRequestToFormState({
+        name: "Photon appliance",
+        vendor: "VMware",
+        category: "Firewall / NGFW",
+        osv_verdict: "unknown",
+        max_confidence: "medium",
+        min_matched: 1,
+        conditions: [
+          { name: "os_tools", expression: "os_tools ~ /(?i)photon/" },
+        ],
+      }).conditions[0],
+    ).toMatchObject({
+      field: "os_tools",
+      operator: "contains",
+      value: "photon",
+    });
+    expect(
+      buildRuleRequestFromForm(
+        ruleRequestToFormState({
+          name: "Photon appliance",
+          vendor: "VMware",
+          category: "Firewall / NGFW",
+          osv_verdict: "unknown",
+          max_confidence: "medium",
+          min_matched: 1,
+          conditions: [{ name: "os_tools", expression: toolsExpression }],
+        }),
+      ).conditions[0],
+    ).toEqual({ name: "os_tools", expression: toolsExpression });
+  });
+
   it("accepts agent regex patterns that use a (?i) prefix", () => {
     expect(isValidAgentRegexPattern("(?i)\\bcacti")).toBe(true);
     expect(isValidAgentRegexPattern("PA-VM")).toBe(true);

@@ -1,6 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+
+vi.mock("../../store/api/vmsEndpoints", () => ({
+  useGetVMFilterOptionsQuery: () => ({ data: undefined }),
+}));
+
 import type { ApplianceRuleRequest } from "../VirtualMachinesOverview/components/ApplicationsTab/applianceRulesApi";
 import { CreateApplianceRuleForm } from "./CreateApplianceRuleForm";
 
@@ -104,6 +109,20 @@ test("submits the selected migration readiness as osv_verdict", async () => {
     ...validRequest,
     osv_verdict: "blocked",
   });
+});
+
+test("keeps non-exact guest OS operators editable with a text value", () => {
+  renderForm({
+    ...validRequest,
+    conditions: [{ name: "os_tools", expression: "os_tools ~ /(?i)photon/" }],
+  });
+
+  expect(screen.getByLabelText(/^Operator/)).toBeEnabled();
+  expect(screen.getByLabelText(/^Operator/)).toHaveValue("contains");
+  expect(screen.getByLabelText(/^Value/)).toHaveValue("photon");
+  expect(
+    screen.queryByRole("button", { name: "Guest operating system" }),
+  ).not.toBeInTheDocument();
 });
 
 test("adds another rule condition", async () => {

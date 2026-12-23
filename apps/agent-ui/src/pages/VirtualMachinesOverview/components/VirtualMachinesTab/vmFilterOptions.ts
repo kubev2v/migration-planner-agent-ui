@@ -21,6 +21,8 @@ const EMPTY_VM_TABLE_FILTER_OPTIONS: VMTableFilterOptions = {
   groups: [],
   applications: [],
   guestOs: [],
+  osConfigs: [],
+  osTools: [],
 };
 
 /**
@@ -62,6 +64,8 @@ export function parseVmTableFilterOptionsFromJson(
     vsphereTags: listVmMetadataFilterOptions(metadata),
     groups,
     applications: response.applications || [],
+    osConfigs: response.osConfigs ?? [],
+    osTools: response.osTools ?? [],
     guestOs: mergeGuestOsFilterOptions(
       response.osConfigs ?? [],
       response.osTools ?? [],

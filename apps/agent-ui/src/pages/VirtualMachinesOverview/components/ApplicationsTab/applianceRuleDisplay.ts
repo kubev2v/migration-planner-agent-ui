@@ -9,7 +9,8 @@ import {
 const CONDITION_DISPLAY: Record<string, string> = {
   vapp_product: "Product name",
   annotation: "Annotation",
-  guest_id: "Guest ID",
+  guest_id: "Configured guest OS",
+  os_tools: "OS reported by VMware Tools",
   mount_preffix: "Mount prefix",
   nic_count: "NIC count",
   disk_geometry: "Disk geometry",
@@ -24,7 +25,8 @@ export function getRuleConditionDisplayName(conditionName: string): string {
 const SIGNATURE_CONDITION_TYPE: Record<string, string> = {
   vapp_product: "product",
   annotation: "annotation",
-  guest_id: "guest id",
+  guest_id: "configured guest OS",
+  os_tools: "VMware Tools OS",
   name: "name",
   mount_preffix: "mount prefix",
   nic_count: "NIC count",

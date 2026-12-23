@@ -674,10 +674,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@openshift-migration-advisor/agent-sdk@npm:0.35.0-8cbce058cff7":
-  version: 0.35.0-8cbce058cff7
-  resolution: "@openshift-migration-advisor/agent-sdk@npm:0.35.0-8cbce058cff7"
-  checksum: 10c0/acaa3f2edf93e888a622c5fb11da0bc23627fa37a40982cfa4b6ca758567985918dd4fbb5f668c2c98ae247664bc1c9e0ee408697c84452b2eb85ed5154eb988
+"@openshift-migration-advisor/agent-sdk@npm:0.35.0-87475aa64518":
+  version: 0.35.0-87475aa64518
+  resolution: "@openshift-migration-advisor/agent-sdk@npm:0.35.0-87475aa64518"
+  checksum: 10c0/fbe2d55e5d1c2fb504f47d9632302f3b085204179c1b490b9c34b650029bd0dd70a24fa560ec134cafd60ee4c19efb4982b04d2b3e9c71605396bef03a8284a5
   languageName: node
   linkType: hard
 
@@ -687,7 +687,7 @@ __metadata:
   dependencies:
     "@emotion/css": "npm:^11.13.5"
     "@hookform/resolvers": "npm:^5.9.2"
-    "@openshift-migration-advisor/agent-sdk": "npm:0.35.0-8cbce058cff7"
+    "@openshift-migration-advisor/agent-sdk": "npm:0.35.0-87475aa64518"
     "@openshift-migration-advisor/shared-components": "workspace:*"
     "@patternfly/react-charts": "npm:^8.7.0"
     "@patternfly/react-component-groups": "npm:^6.7.0"

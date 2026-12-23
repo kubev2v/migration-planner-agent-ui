@@ -67,6 +67,8 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
     groups: [] as string[],
     applications: [] as string[],
     guestOs: [] as string[],
+    osConfigs: [] as string[],
+    osTools: [] as string[],
   });
   const requestIdRef = useRef(0);
 

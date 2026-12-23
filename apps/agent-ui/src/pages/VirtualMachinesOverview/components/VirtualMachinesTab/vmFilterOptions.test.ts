@@ -26,6 +26,23 @@ describe("parseVmTableFilterOptionsFromJson", () => {
     expect(options.applications).toEqual(["SAP ERP"]);
     expect(options.groups).toEqual(["group-a"]);
   });
+
+  it("keeps configured and VMware Tools guest OS lists separate", () => {
+    const options = parseVmTableFilterOptionsFromJson(
+      {
+        osConfigs: ["Other Linux (64-bit)"],
+        osTools: ["VMware Photon OS (64-bit)"],
+      },
+      [],
+      [],
+    );
+    expect(options.osConfigs).toEqual(["Other Linux (64-bit)"]);
+    expect(options.osTools).toEqual(["VMware Photon OS (64-bit)"]);
+    expect(options.guestOs).toEqual([
+      "Other Linux (64-bit)",
+      "VMware Photon OS (64-bit)",
+    ]);
+  });
 });
 
 describe("mergeGroupNamesIntoFilterOptions", () => {
@@ -42,6 +59,8 @@ describe("mergeGroupNamesIntoFilterOptions", () => {
       groups: ["group1", "group2"],
       applications: [],
       guestOs: [],
+      osConfigs: [],
+      osTools: [],
     });
   });
 
@@ -58,6 +77,8 @@ describe("mergeGroupNamesIntoFilterOptions", () => {
           groups: ["group1"],
           applications: [],
           guestOs: [],
+          osConfigs: [],
+          osTools: [],
         },
         ["group2", "group1"],
       ).groups,

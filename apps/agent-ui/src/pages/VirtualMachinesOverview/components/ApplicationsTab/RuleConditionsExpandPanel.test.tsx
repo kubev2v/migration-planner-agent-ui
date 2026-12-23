@@ -35,6 +35,26 @@ describe("RuleConditionsExpandPanel", () => {
     expect(screen.getByText(/Annotation:/)).toBeInTheDocument();
   });
 
+  it("shows VMware Tools OS conditions using the display label", () => {
+    render(
+      <RuleConditionsExpandPanel
+        rule={{
+          ...baseRule,
+          conditions: [
+            {
+              name: "os_tools",
+              expression: "os_tools ~ /(?i)photon/",
+            },
+          ],
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(/OS reported by VMware Tools:/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("os_tools ~ /(?i)photon/")).toBeInTheDocument();
+  });
+
   it("shows disk geometry detail without a code element", () => {
     render(
       <RuleConditionsExpandPanel

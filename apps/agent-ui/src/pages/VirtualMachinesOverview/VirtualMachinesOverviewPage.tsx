@@ -115,6 +115,8 @@ const EMPTY_FILTER_OPTIONS: VMTableFilterOptions = {
   groups: [],
   applications: [],
   guestOs: [],
+  osConfigs: [],
+  osTools: [],
 };
 
 export const ReportContainer: React.FC = () => {
