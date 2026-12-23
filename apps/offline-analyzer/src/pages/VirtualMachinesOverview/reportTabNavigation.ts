@@ -80,7 +80,11 @@ export function resolveReportTab(
   if (tabParam === "recommendations") {
     return REPORT_TAB.recommendations;
   }
-  if (tabParam === "overview") {
+  const recommendationTool = getRecommendationToolParam(searchParams);
+  if (recommendationTool) {
+    return REPORT_TAB.recommendations;
+  }
+  if (tabParam === "overview" || tabParam === "assessment") {
     return REPORT_TAB.overview;
   }
   if (!tabParam && hasActiveVmFilters) {

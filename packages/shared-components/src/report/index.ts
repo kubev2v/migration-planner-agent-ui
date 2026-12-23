@@ -13,7 +13,7 @@ export {
   ChartHeaderActions,
 } from "./ChartDownloadButton.js";
 export {
-  type BuildChartDocument,
+  type BuildHtmlDocument,
   type BuildPdfDocument,
   type CaptureChartElement,
   ChartExportProvider,
@@ -55,10 +55,12 @@ export {
   slugifyExportName,
   sortRegisteredChartsByDocumentOrder,
   toBulkChartCaptureSources,
+  waitForChartExportPaint,
 } from "./chartExport.js";
 export {
   type ChartExportApi,
   type ChartExportFormat,
+  type DownloadPdfOptions,
   useChartExport,
   useRegisterChart,
 } from "./chartExportContext.js";
@@ -67,6 +69,11 @@ export {
   getChartZipFilename,
   getDatedChartExportBasename,
 } from "./chartExportFilenames.js";
+export {
+  type ChartExportChartGroup,
+  type ChartExportSelectionOptions,
+  resolveRegisteredChartGroups,
+} from "./chartExportSelection.js";
 export {
   chartColorFailure,
   chartColorSuccess,
@@ -408,12 +415,48 @@ export {
   SUPPORT_TIER_LEARN_MORE_URL,
   SupportTier,
 } from "./osSupportTier.js";
+export {
+  ASSESSMENT_REPORT_PDF_CHART_IDS,
+  type BuildOverviewPdfExportSectionTreeOptions,
+  buildAgentUiPdfExportSectionTree,
+  buildOfflineAnalyzerPdfExportSectionTree,
+  buildOverviewPdfExportSectionTree,
+  INVENTORY_DETAILS_PDF_CHART_IDS,
+  PDF_EXPORT_TAB_SECTION_IDS,
+  REPORT_TAB_PDF_CHART_IDS,
+} from "./overviewPdfExportSections.js";
+export {
+  PdfExportModal,
+  type PdfExportModalProps,
+} from "./PdfExportModal.js";
 export { default as PopoverIcon } from "./PopoverIcon.js";
 export {
   PowerStateCard,
   type PowerStateCardProps,
 } from "./PowerStateCard.js";
-export { buildPdfFromCharts } from "./pdfExport.js";
+export {
+  buildPdfFromChartGroups,
+  buildPdfFromCharts,
+  type PdfChartDocumentGroup,
+} from "./pdfExport.js";
+export {
+  collectAvailablePdfExportLeafIds,
+  collectPdfExportLeafIds,
+  collectPdfExportLeaves,
+  countSelectedPdfExportLeaves,
+  countSelectedPdfExportLeavesForAvailability,
+  filterRegisteredChartsByChartIds,
+  isPdfExportLeafAvailable,
+  orderRegisteredChartsByChartIds,
+  type PdfExportChartGroupSelection,
+  type PdfExportSectionDefinition,
+  type PdfExportSectionNode,
+  pdfExportGroupSelectionState,
+  pdfExportSelectionToChartGroups,
+  pdfExportSelectionToChartIds,
+  prunePdfExportSectionTree,
+  togglePdfExportSectionSelection,
+} from "./pdfExportSections.js";
 export {
   type PdfExportSegment,
   sliceCanvas,
@@ -437,6 +480,15 @@ export {
   type ReportExportMenuProps,
 } from "./ReportExportMenu.js";
 export { ReportTable, type ReportTableProps } from "./ReportTable.js";
+export {
+  ReportTabPdfExportSurface,
+  type ReportTabPdfExportSurfaceProps,
+} from "./ReportTabPdfExportSurface.js";
+export {
+  MIGRATION_RECOMMENDATION_PDF_EXPORT_NOTE,
+  RECOMMENDATION_PDF_CHART_IDS,
+  RecommendationResultsExportSurface,
+} from "./recommendationPdfExport.js";
 export {
   formatReportCollectionLineTimestamp,
   formatReportTimestamp,
@@ -484,6 +536,12 @@ export {
   type OsTableRow,
   useOsBarChartViewModel,
 } from "./useOsBarChartViewModel.js";
+export {
+  type UseOverviewChartExportModalOptions,
+  type UseOverviewPdfExportModalOptions,
+  useOverviewChartExportModal,
+  useOverviewPdfExportModal,
+} from "./useOverviewChartExportModal.js";
 export {
   VCenterClusterDetails,
   type VCenterClusterDetailsProps,

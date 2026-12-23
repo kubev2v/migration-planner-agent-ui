@@ -1,3 +1,4 @@
+import { captureChartSourcesForBulkExport } from "./captureChartElement.js";
 import { type ChartCaptureSource, releaseCanvas } from "./chartExport.js";
 
 export function escapeHtml(value: string): string {
@@ -14,19 +15,35 @@ export interface HtmlReportImage {
   dataUrl: string;
 }
 
+export type HtmlReportSection = {
+  title?: string;
+  images: HtmlReportImage[];
+};
+
+export type HtmlChartDocumentGroup = {
+  title: string;
+  charts: ChartCaptureSource[];
+};
+
 export function buildHtmlReport(
   documentTitle: string,
-  images: HtmlReportImage[],
+  sections: HtmlReportSection[],
   generatedAt = new Date(),
 ): string {
-  const sections = images
-    .map(
-      (image) => `
-    <section>
+  const body = sections
+    .map((section) => {
+      const heading = section.title
+        ? `<h2>${escapeHtml(section.title)}</h2>`
+        : "";
+      const charts = section.images
+        .map(
+          (image) => `
       <h3>${escapeHtml(image.name)}</h3>
-      <img src="${image.dataUrl}" alt="${escapeHtml(image.name)}" />
-    </section>`,
-    )
+      <img src="${image.dataUrl}" alt="${escapeHtml(image.name)}" />`,
+        )
+        .join("\n");
+      return `<section>${heading}${charts}</section>`;
+    })
     .join("\n");
 
   return `<!DOCTYPE html>
@@ -43,6 +60,13 @@ export function buildHtmlReport(
       color: #151515;
     }
     h1 { font-size: 28px; margin-bottom: 8px; }
+    h2 {
+      font-size: 20px;
+      margin: 32px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #d2d2d2;
+    }
+    section > h2:first-child { margin-top: 16px; }
     h3 { font-size: 16px; margin: 24px 0 12px; }
     .meta { color: #6a6e73; margin-bottom: 24px; }
     img {
@@ -54,30 +78,64 @@ export function buildHtmlReport(
 <body>
   <h1>${escapeHtml(documentTitle)}</h1>
   <p class="meta">Generated ${escapeHtml(generatedAt.toLocaleString())}</p>
-  ${sections}
+  ${body}
 </body>
 </html>
 `;
+}
+
+async function captureHtmlReportSections(
+  groups: HtmlChartDocumentGroup[],
+): Promise<HtmlReportSection[]> {
+  const flatCharts = groups.flatMap((group) => group.charts);
+  const canvases = await captureChartSourcesForBulkExport(flatCharts);
+  const sections: HtmlReportSection[] = [];
+  let chartIndex = 0;
+  for (const group of groups) {
+    const images: HtmlReportImage[] = [];
+    for (const chart of group.charts) {
+      const canvas = canvases[chartIndex];
+      chartIndex += 1;
+      if (!canvas) {
+        continue;
+      }
+      try {
+        images.push({
+          name: chart.title,
+          dataUrl: canvas.toDataURL("image/png"),
+        });
+      } finally {
+        releaseCanvas(canvas);
+      }
+    }
+    if (images.length > 0) {
+      sections.push({
+        title: group.title || undefined,
+        images,
+      });
+    }
+  }
+  return sections;
+}
+
+export async function buildHtmlFromChartGroups(
+  groups: HtmlChartDocumentGroup[],
+  documentTitle: string,
+): Promise<Blob> {
+  const sections = await captureHtmlReportSections(groups);
+  if (sections.length === 0) {
+    throw new Error("No chart sections could be captured for HTML export.");
+  }
+  return new Blob([buildHtmlReport(documentTitle, sections)], {
+    type: "text/html;charset=utf-8",
+  });
 }
 
 export async function buildHtmlFromCharts(
   charts: ChartCaptureSource[],
   documentTitle: string,
 ): Promise<Blob> {
-  const images: HtmlReportImage[] = [];
-  for (const chart of charts) {
-    const canvas = await chart.capture();
-    try {
-      images.push({
-        name: chart.title,
-        dataUrl: canvas.toDataURL("image/png"),
-      });
-    } finally {
-      releaseCanvas(canvas);
-    }
-  }
-
-  return new Blob([buildHtmlReport(documentTitle, images)], {
-    type: "text/html;charset=utf-8",
-  });
+  const groups: HtmlChartDocumentGroup[] =
+    charts.length > 0 ? [{ title: "", charts }] : [];
+  return buildHtmlFromChartGroups(groups, documentTitle);
 }

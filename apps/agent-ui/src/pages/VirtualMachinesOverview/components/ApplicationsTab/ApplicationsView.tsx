@@ -1,3 +1,4 @@
+import { ReportTabPdfExportSurface } from "@openshift-migration-advisor/shared-components";
 import {
   Alert,
   AlertActionCloseButton,
@@ -264,143 +265,147 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
       <Drawer isExpanded={drawerApplication !== null} isInline position="end">
         <DrawerContent panelContent={panelContent}>
           <DrawerContentBody>
-            <Stack hasGutter>
-              <StackItem>
-                <Flex
-                  alignItems={{ default: "alignItemsCenter" }}
-                  spaceItems={{ default: "spaceItemsSm" }}
-                >
-                  <FlexItem>
-                    <Content component={ContentVariants.h2}>
-                      Applications
-                    </Content>
-                  </FlexItem>
-                  <FlexItem>
-                    <TechnologyPreviewBadge />
-                  </FlexItem>
-                </Flex>
-              </StackItem>
-
-              {error && (
+            <ReportTabPdfExportSurface variant="applications">
+              <Stack hasGutter>
                 <StackItem>
-                  <Alert variant="danger" title="Error loading applications">
-                    {error}
-                  </Alert>
-                </StackItem>
-              )}
-              {actionError && (
-                <StackItem>
-                  <Alert
-                    variant="danger"
-                    title="Label update failed"
-                    isInline
-                    actionClose={
-                      <AlertActionCloseButton
-                        onClose={() => setActionError(null)}
-                      />
-                    }
+                  <Flex
+                    alignItems={{ default: "alignItemsCenter" }}
+                    spaceItems={{ default: "spaceItemsSm" }}
                   >
-                    {actionError}
-                  </Alert>
+                    <FlexItem>
+                      <Content component={ContentVariants.h2}>
+                        Applications
+                      </Content>
+                    </FlexItem>
+                    <FlexItem>
+                      <TechnologyPreviewBadge />
+                    </FlexItem>
+                  </Flex>
                 </StackItem>
-              )}
 
-              <StackItem>
-                <Toolbar
-                  className={attributeValueFilterToolbarStyle}
-                  clearAllFilters={clearAllFilters}
-                >
-                  <ToolbarContent>
-                    <ToolbarGroup variant="filter-group">
-                      <ToolbarItem>
-                        <AttributeValueFilter attributes={filterAttributes} />
+                {error && (
+                  <StackItem>
+                    <Alert variant="danger" title="Error loading applications">
+                      {error}
+                    </Alert>
+                  </StackItem>
+                )}
+                {actionError && (
+                  <StackItem>
+                    <Alert
+                      variant="danger"
+                      title="Label update failed"
+                      isInline
+                      actionClose={
+                        <AlertActionCloseButton
+                          onClose={() => setActionError(null)}
+                        />
+                      }
+                    >
+                      {actionError}
+                    </Alert>
+                  </StackItem>
+                )}
+
+                <StackItem>
+                  <Toolbar
+                    className={attributeValueFilterToolbarStyle}
+                    clearAllFilters={clearAllFilters}
+                  >
+                    <ToolbarContent>
+                      <ToolbarGroup variant="filter-group">
+                        <ToolbarItem>
+                          <AttributeValueFilter attributes={filterAttributes} />
+                        </ToolbarItem>
+                      </ToolbarGroup>
+                      <ToolbarItem align={{ default: "alignEnd" }}>
+                        <Pagination
+                          itemCount={filteredApplications.length}
+                          perPage={pageSize}
+                          page={page}
+                          onSetPage={(_event, newPage) => setPage(newPage)}
+                          onPerPageSelect={(_event, newPerPage) => {
+                            setPage(1);
+                            setPageSize(newPerPage);
+                          }}
+                          variant="top"
+                          isCompact
+                        />
                       </ToolbarItem>
-                    </ToolbarGroup>
-                    <ToolbarItem align={{ default: "alignEnd" }}>
-                      <Pagination
-                        itemCount={filteredApplications.length}
-                        perPage={pageSize}
-                        page={page}
-                        onSetPage={(_event, newPage) => setPage(newPage)}
-                        onPerPageSelect={(_event, newPerPage) => {
-                          setPage(1);
-                          setPageSize(newPerPage);
-                        }}
-                        variant="top"
-                        isCompact
-                      />
-                    </ToolbarItem>
-                  </ToolbarContent>
-                </Toolbar>
+                    </ToolbarContent>
+                  </Toolbar>
 
-                <Table aria-label="Applications" variant="compact">
-                  <Thead>
-                    <Tr>
-                      <Th>Application name</Th>
-                      <Th
-                        info={{
-                          popover: CERTIFICATION_STATUS_TOOLTIP,
-                        }}
-                      >
-                        Certification status
-                      </Th>
-                      <Th>VMs</Th>
-                    </Tr>
-                  </Thead>
-                  <Tbody>
-                    {loading ? (
+                  <Table aria-label="Applications" variant="compact">
+                    <Thead>
                       <Tr>
-                        <Td colSpan={3}>Loading applications...</Td>
+                        <Th>Application name</Th>
+                        <Th
+                          info={{
+                            popover: CERTIFICATION_STATUS_TOOLTIP,
+                          }}
+                        >
+                          Certification status
+                        </Th>
+                        <Th>VMs</Th>
                       </Tr>
-                    ) : filteredApplications.length === 0 ? (
-                      <Tr>
-                        <Td colSpan={3}>
-                          <AppEmptyState
-                            titleText={
-                              applications.length === 0
-                                ? "No applications were detected on your virtual machines"
-                                : "No applications match the current filters"
-                            }
-                            body={
-                              applications.length === 0
-                                ? "Applications are identified during virtual machine inspection."
-                                : "Try adjusting your filters or search criteria."
-                            }
-                            icon={
-                              applications.length === 0 ? CubesIcon : SearchIcon
-                            }
-                          />
-                        </Td>
-                      </Tr>
-                    ) : (
-                      paginatedApplications.map((application) => (
-                        <Tr key={application.name}>
-                          <Td dataLabel="Application name">
-                            {application.name}
-                          </Td>
-                          <Td dataLabel="Certification status">
-                            {getCertificationStatusLabel(
-                              getApplicationCertificationStatus(
-                                application.name,
-                              ),
-                            )}
-                          </Td>
-                          <Td dataLabel="VMs">
-                            <Button
-                              variant="link"
-                              isInline
-                              onClick={() => openDrawer(application)}
-                            >
-                              {application.vmCount}
-                            </Button>
+                    </Thead>
+                    <Tbody>
+                      {loading ? (
+                        <Tr>
+                          <Td colSpan={3}>Loading applications...</Td>
+                        </Tr>
+                      ) : filteredApplications.length === 0 ? (
+                        <Tr>
+                          <Td colSpan={3}>
+                            <AppEmptyState
+                              titleText={
+                                applications.length === 0
+                                  ? "No applications were detected on your virtual machines"
+                                  : "No applications match the current filters"
+                              }
+                              body={
+                                applications.length === 0
+                                  ? "Applications are identified during virtual machine inspection."
+                                  : "Try adjusting your filters or search criteria."
+                              }
+                              icon={
+                                applications.length === 0
+                                  ? CubesIcon
+                                  : SearchIcon
+                              }
+                            />
                           </Td>
                         </Tr>
-                      ))
-                    )}
-                  </Tbody>
-                </Table>
-              </StackItem>
-            </Stack>
+                      ) : (
+                        paginatedApplications.map((application) => (
+                          <Tr key={application.name}>
+                            <Td dataLabel="Application name">
+                              {application.name}
+                            </Td>
+                            <Td dataLabel="Certification status">
+                              {getCertificationStatusLabel(
+                                getApplicationCertificationStatus(
+                                  application.name,
+                                ),
+                              )}
+                            </Td>
+                            <Td dataLabel="VMs">
+                              <Button
+                                variant="link"
+                                isInline
+                                onClick={() => openDrawer(application)}
+                              >
+                                {application.vmCount}
+                              </Button>
+                            </Td>
+                          </Tr>
+                        ))
+                      )}
+                    </Tbody>
+                  </Table>
+                </StackItem>
+              </Stack>
+            </ReportTabPdfExportSurface>
           </DrawerContentBody>
         </DrawerContent>
       </Drawer>

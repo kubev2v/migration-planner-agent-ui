@@ -1,11 +1,15 @@
 import {
+  buildAgentUiPdfExportSectionTree,
   ChartExportProvider,
   InventoryDetailsPanel,
   InventoryDetailsView,
   MigrationRecommendationsPanel,
   NetworkingInventoryDetails,
+  PdfExportModal,
+  REPORT_TAB_PDF_CHART_IDS,
   type RecommendationToolId,
   ReportCollectionMetadata,
+  useOverviewChartExportModal,
 } from "@openshift-migration-advisor/shared-components";
 import {
   Alert,
@@ -29,7 +33,7 @@ import {
 import { InboxIcon } from "@patternfly/react-icons";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { getAgentApiClient } from "../../api/agentApiClient";
 import { ApplianceVersionStatus } from "../../common/ApplianceVersionStatus";
 import { AppEmptyState } from "../../common/components/index";
@@ -103,6 +107,7 @@ import {
   setTabParam,
   setVcenterParam,
 } from "./reportTabNavigation";
+import { usePrepareOverviewPdfExport } from "./usePrepareOverviewPdfExport";
 import { normalizeVirtualMachines } from "./virtualMachineParsing";
 
 const EMPTY_FILTER_OPTIONS: VMTableFilterOptions = {
@@ -119,13 +124,27 @@ const EMPTY_FILTER_OPTIONS: VMTableFilterOptions = {
   osTools: [],
 };
 
-export const ReportContainer: React.FC = () => {
+export const ReportContainer: React.FC = () => (
+  <ChartExportProvider>
+    <ReportContainerInner />
+  </ChartExportProvider>
+);
+
+ReportContainer.displayName = "ReportContainer";
+
+const ReportContainerInner: React.FC = () => {
   const agentApi = getAgentApiClient();
   const { data: collections } = useListCollectionsQuery();
   const hasCollectionData = (collections?.length ?? 0) > 0;
   const newestCollectionId = collections?.[0]?.id;
   const latestCollectionCreatedAt = collections?.[0]?.createdAt;
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const locationSearchParams = useMemo(
+    () => new URLSearchParams(location.search),
+    [location.search],
+  );
   const selectedClusterId = getClusterParam(searchParams);
   const selectedVcenterId = getVcenterParam(searchParams);
   const [isClusterSelectOpen, setIsClusterSelectOpen] = useState(false);
@@ -135,6 +154,10 @@ export const ReportContainer: React.FC = () => {
   const [vmsPage, setVmsPage] = useState(1);
   const [vmsPageSize, setVmsPageSize] = useState(20);
   const [vmsSortFields, setVmsSortFields] = useState<string[]>([]);
+  const [pdfExportPrefetch, setPdfExportPrefetch] = useState({
+    applications: false,
+    appliances: false,
+  });
 
   const overviewTabRef = useRef<HTMLElement>(null);
   const inventoryDetailsTabRef = useRef<HTMLElement>(null);
@@ -177,11 +200,14 @@ export const ReportContainer: React.FC = () => {
 
   const handleOpenRecommendationTool = useCallback(
     (toolId: RecommendationToolId) => {
-      const params = buildRecommendationsTabUrl(searchParams);
+      const params = buildRecommendationsTabUrl(locationSearchParams);
       setRecommendationToolParam(params, toolId);
-      setSearchParams(params);
+      navigate(
+        { pathname: location.pathname, search: params.toString() },
+        { replace: true },
+      );
     },
-    [searchParams, setSearchParams],
+    [location.pathname, locationSearchParams, navigate],
   );
 
   const handleCloseRecommendationTool = useCallback(() => {
@@ -194,10 +220,30 @@ export const ReportContainer: React.FC = () => {
   const selectedApplianceName = searchParams.get("appliance");
 
   const activeTab: string | number = resolveReportTab(
-    searchParams,
+    locationSearchParams,
     hasActiveFilters(initialVMFilters),
   );
-  const selectedRecommendationTool = getRecommendationToolParam(searchParams);
+  const selectedRecommendationTool =
+    getRecommendationToolParam(locationSearchParams);
+
+  useEffect(() => {
+    if (
+      !selectedRecommendationTool ||
+      locationSearchParams.get("tab") === "recommendations"
+    ) {
+      return;
+    }
+    const params = buildRecommendationsTabUrl(locationSearchParams);
+    navigate(
+      { pathname: location.pathname, search: params.toString() },
+      { replace: true },
+    );
+  }, [
+    location.pathname,
+    locationSearchParams,
+    navigate,
+    selectedRecommendationTool,
+  ]);
 
   // --- Server data (RTK Query) ---------------------------------------------
   // The assessment inventory drives the dashboard, the header counts and the
@@ -303,7 +349,8 @@ export const ReportContainer: React.FC = () => {
     isFetching: applicationsFetching,
     error: applicationsQueryError,
   } = useGetApplicationsQuery(undefined, {
-    skip: activeTab !== REPORT_TAB.applications,
+    skip:
+      activeTab !== REPORT_TAB.applications && !pdfExportPrefetch.applications,
   });
   const applicationsList = applicationsData ?? [];
   const applicationsError = applicationsQueryError
@@ -315,7 +362,7 @@ export const ReportContainer: React.FC = () => {
     isFetching: appliancesFetching,
     error: appliancesQueryError,
   } = useGetAppliancesQuery(byExpression, {
-    skip: activeTab !== REPORT_TAB.appliances,
+    skip: activeTab !== REPORT_TAB.appliances && !pdfExportPrefetch.appliances,
   });
   const appliancesList = appliancesData ?? [];
   const appliancesError = appliancesQueryError
@@ -351,6 +398,60 @@ export const ReportContainer: React.FC = () => {
   } = useExportInventory(agentApi, {
     hasCollectionData,
     hasInventory: Boolean(inventory),
+  });
+
+  const pdfDocumentTitle = useMemo(() => {
+    if (!inventory) {
+      return "Virtual machines overview";
+    }
+    const aggregateView = getInventoryAggregateView(inventory);
+    const view = buildClusterViewModel({
+      infra: aggregateView.infra,
+      vms: aggregateView.vms,
+      clusters: aggregateView.clusters,
+      selectedClusterId,
+    });
+    return `Virtual machines overview - ${view.selectionLabel}`;
+  }, [inventory, selectedClusterId]);
+
+  const pdfExportSectionTree = useMemo(
+    () => buildAgentUiPdfExportSectionTree(ENABLED_RECOMMENDATION_TOOL_IDS),
+    [],
+  );
+
+  const clearPdfExportPrefetch = useCallback(() => {
+    setPdfExportPrefetch({
+      applications: false,
+      appliances: false,
+    });
+  }, []);
+
+  const { preparePdfExport } = usePrepareOverviewPdfExport({
+    applicationsFetching,
+    appliancesFetching,
+  });
+
+  const {
+    isOpen: isChartExportModalOpen,
+    exportFormat: chartExportModalFormat,
+    sectionTree: chartExportSections,
+    availableChartIds: chartExportAvailableChartIds,
+    openExportModal: openChartExportModal,
+    closeModal: closeChartExportModal,
+    confirmExport: confirmChartExport,
+    isExporting: isChartExportBusy,
+  } = useOverviewChartExportModal({
+    documentTitle: pdfDocumentTitle,
+    sectionTree: pdfExportSectionTree,
+    onPrepareExport: async (chartIds) => {
+      const prefetch = {
+        applications: chartIds.includes(REPORT_TAB_PDF_CHART_IDS.applications),
+        appliances: chartIds.includes(REPORT_TAB_PDF_CHART_IDS.appliances),
+      };
+      setPdfExportPrefetch(prefetch);
+      await preparePdfExport(chartIds, prefetch);
+    },
+    onExportComplete: clearPdfExportPrefetch,
   });
 
   const vcenterSelectDisabled = !showVcenterSelect;
@@ -553,7 +654,7 @@ export const ReportContainer: React.FC = () => {
   };
 
   return (
-    <ChartExportProvider>
+    <>
       <PageSection hasBodyWrapper={false}>
         <Stack hasGutter>
           <StackItem>
@@ -564,10 +665,13 @@ export const ReportContainer: React.FC = () => {
               onExportJsonZip={() => {
                 void exportJsonZip();
               }}
+              onExportPdf={() => openChartExportModal("pdf")}
+              onExportHtml={() => openChartExportModal("html")}
+              onExportPng={() => openChartExportModal("png")}
               isInventoryExporting={isExporting && !isExportModalOpen}
               inventoryExportError={!isExportModalOpen ? exportError : null}
               onClearInventoryExportError={clearExportError}
-              documentTitle={`Virtual machines overview - ${clusterView.selectionLabel}`}
+              documentTitle={pdfDocumentTitle}
               enableHtml={clusterView.isAggregateView}
             />
           </StackItem>
@@ -923,9 +1027,18 @@ export const ReportContainer: React.FC = () => {
           onClose={closeExportModal}
           onExport={confirmExport}
         />
+        <PdfExportModal
+          isOpen={isChartExportModalOpen}
+          exportFormat={chartExportModalFormat}
+          sections={chartExportSections}
+          availableChartIds={chartExportAvailableChartIds}
+          isExporting={isChartExportBusy}
+          onClose={closeChartExportModal}
+          onExport={confirmChartExport}
+        />
       </PageSection>
-    </ChartExportProvider>
+    </>
   );
 };
 
-ReportContainer.displayName = "ReportContainer";
+ReportContainerInner.displayName = "ReportContainerInner";

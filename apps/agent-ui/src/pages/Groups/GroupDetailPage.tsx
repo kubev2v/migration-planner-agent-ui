@@ -301,11 +301,16 @@ export const GroupDetailPage: React.FC = () => {
 
   const handleOpenRecommendationTool = useCallback(
     (toolId: RecommendationToolId) => {
-      const params = buildRecommendationsTabUrl(searchParams);
-      setRecommendationToolParam(params, toolId);
-      setSearchParams(params);
+      setSearchParams(
+        (current) => {
+          const params = buildRecommendationsTabUrl(current);
+          setRecommendationToolParam(params, toolId);
+          return params;
+        },
+        { replace: true },
+      );
     },
-    [searchParams, setSearchParams],
+    [setSearchParams],
   );
 
   const handleCloseRecommendationTool = useCallback(() => {

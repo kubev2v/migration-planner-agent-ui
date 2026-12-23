@@ -8,7 +8,7 @@ import {
 } from "../chartExport.js";
 import { getChartExportFilename } from "../chartExportFilenames.js";
 import { buildHtmlReport, escapeHtml } from "../htmlExport.js";
-import { buildPdfFromCharts } from "../pdfExport.js";
+import { buildPdfFromCharts, buildPdfTableOfContents } from "../pdfExport.js";
 import {
   fitPdfImageSize,
   placePdfBlock,
@@ -200,6 +200,38 @@ describe("placePdfBlock", () => {
   });
 });
 
+describe("buildPdfTableOfContents", () => {
+  it("does not repeat a chart title that matches its section heading", () => {
+    expect(
+      buildPdfTableOfContents(
+        [
+          {
+            title: "Applications",
+            charts: [
+              {
+                id: "applications",
+                title: "Applications",
+                capture: async () => document.createElement("canvas"),
+              },
+            ],
+          },
+          {
+            title: "Assessment report",
+            charts: [
+              {
+                id: "vm",
+                title: "VM migration status",
+                capture: async () => document.createElement("canvas"),
+              },
+            ],
+          },
+        ],
+        [],
+      ),
+    ).toEqual(["Applications", "Assessment report", "VM migration status"]);
+  });
+});
+
 describe("buildPdfFromCharts with extra text pages", () => {
   it("appends a text page even when there are no chart captures", async () => {
     const blob = await buildPdfFromCharts([], "Report", [
@@ -263,8 +295,12 @@ describe("buildHtmlReport", () => {
       'Report <script>alert("x")</script>',
       [
         {
-          name: "Infrastructure summary",
-          dataUrl: "data:image/png;base64,abc",
+          images: [
+            {
+              name: "Infrastructure summary",
+              dataUrl: "data:image/png;base64,abc",
+            },
+          ],
         },
       ],
       new Date("2026-07-01T15:30:00"),

@@ -7,6 +7,10 @@ import {
   useState,
 } from "react";
 import {
+  captureChartSourcesForBulkExport,
+  captureVisibleChartElement,
+} from "./captureChartElement.js";
+import {
   type ChartCaptureSource,
   type ChartExportFile,
   canvasToBlob,
@@ -15,6 +19,7 @@ import {
   type RegisteredChart,
   releaseCanvas,
   restoreChartExportViews,
+  slugifyExportName,
   sortRegisteredChartsByDocumentOrder,
   toBulkChartCaptureSources,
 } from "./chartExport.js";
@@ -24,8 +29,14 @@ import {
   type ChartExportFormat,
   type ChartExportRegistry,
   ChartExportRegistryContext,
+  type DownloadHtmlOptions,
+  type DownloadPdfOptions,
+  type DownloadPngOptions,
 } from "./chartExportContext.js";
 import { getChartExportFilename } from "./chartExportFilenames.js";
+import { resolveRegisteredChartGroups } from "./chartExportSelection.js";
+import type { HtmlChartDocumentGroup } from "./htmlExport.js";
+import type { PdfChartDocumentGroup } from "./pdfExport.js";
 
 export type CaptureChartElement = (
   element: HTMLElement,
@@ -33,13 +44,13 @@ export type CaptureChartElement = (
 ) => Promise<HTMLCanvasElement>;
 export type ZipChartFiles = (files: ChartExportFile[]) => Promise<Blob>;
 export type EncodeChartPng = (canvas: HTMLCanvasElement) => Promise<Blob>;
-export type BuildChartDocument = (
-  charts: ChartCaptureSource[],
+export type BuildHtmlDocument = (
+  groups: HtmlChartDocumentGroup[],
   documentTitle: string,
 ) => Promise<Blob>;
 
 export type BuildPdfDocument = (
-  charts: ChartCaptureSource[],
+  groups: PdfChartDocumentGroup[],
   documentTitle: string,
   extraPages?: PdfTextPage[],
 ) => Promise<Blob>;
@@ -56,7 +67,7 @@ export interface ChartExportProviderProps {
   zipFiles?: ZipChartFiles;
   encodePng?: EncodeChartPng;
   buildPdf?: BuildPdfDocument;
-  buildHtml?: BuildChartDocument;
+  buildHtml?: BuildHtmlDocument;
   downloadFile?: (blob: Blob, filename: string) => void;
   getZipFilename?: () => string;
   getPdfFilename?: () => string;
@@ -83,16 +94,11 @@ async function resolveCapture(
   return captureChartElement;
 }
 
-async function resolvePrepareElement(
-  overrideCapture?: CaptureChartElement,
-): Promise<((element: HTMLElement) => () => void) | undefined> {
-  if (overrideCapture) {
-    return undefined;
-  }
-  const { revealHiddenChartAncestors } = await import(
-    "./captureChartElement.js"
-  );
-  return revealHiddenChartAncestors;
+async function resolvePrepareElement(): Promise<
+  ((element: HTMLElement) => () => void) | undefined
+> {
+  // `captureChartElement` already reveals hidden tab ancestors for the capture.
+  return undefined;
 }
 
 async function resolveZip(override?: ZipChartFiles): Promise<ZipChartFiles> {
@@ -109,18 +115,18 @@ async function resolvePdf(
   if (override) {
     return override;
   }
-  const { buildPdfFromCharts } = await import("./pdfExport.js");
-  return buildPdfFromCharts;
+  const { buildPdfFromChartGroups } = await import("./pdfExport.js");
+  return buildPdfFromChartGroups;
 }
 
 async function resolveHtml(
-  override?: BuildChartDocument,
-): Promise<BuildChartDocument> {
+  override?: BuildHtmlDocument,
+): Promise<BuildHtmlDocument> {
   if (override) {
     return override;
   }
-  const { buildHtmlFromCharts } = await import("./htmlExport.js");
-  return buildHtmlFromCharts;
+  const { buildHtmlFromChartGroups } = await import("./htmlExport.js");
+  return buildHtmlFromChartGroups;
 }
 
 function toCaptureSources(
@@ -151,6 +157,7 @@ export const ChartExportProvider: FC<ChartExportProviderProps> = ({
   const [exportingFormat, setExportingFormat] =
     useState<ChartExportFormat | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [registryVersion, setRegistryVersion] = useState(0);
 
   const registry = useMemo<ChartExportRegistry>(
     () => ({
@@ -165,11 +172,22 @@ export const ChartExportProvider: FC<ChartExportProviderProps> = ({
             `Duplicate chart export id "${chart.id}". The previous chart will not be exported.`,
           );
         }
+        const unchanged =
+          existing?.element === chart.element &&
+          existing.title === chart.title &&
+          existing.filename === chart.filename &&
+          existing.activeExportViewId === chart.activeExportViewId &&
+          existing.exportViews === chart.exportViews &&
+          existing.setExportView === chart.setExportView;
         chartsRef.current.set(chart.id, chart);
+        if (!unchanged) {
+          setRegistryVersion((version) => version + 1);
+        }
         return () => {
           const current = chartsRef.current.get(chart.id);
           if (current?.element === chart.element) {
             chartsRef.current.delete(chart.id);
+            setRegistryVersion((version) => version + 1);
           }
         };
       },
@@ -184,6 +202,10 @@ export const ChartExportProvider: FC<ChartExportProviderProps> = ({
       ),
     );
   }, []);
+
+  const getRegisteredChartIds = useCallback((): string[] => {
+    return listCharts().map((chart) => chart.id);
+  }, [listCharts]);
 
   const runCapture = useCallback(
     async (
@@ -245,74 +267,125 @@ export const ChartExportProvider: FC<ChartExportProviderProps> = ({
     [capture, downloadFile, encodePng, runCapture],
   );
 
-  const downloadAll = useCallback(async () => {
-    await runCapture(
-      async () => {
-        const charts = listCharts();
-        if (charts.length === 0) {
-          throw new Error("The report is not ready to export yet.");
-        }
-        const captureFn = await resolveCapture(capture);
-        const prepareElement = await resolvePrepareElement(capture);
-        const zipFn = await resolveZip(zipFiles);
-        const files: ChartExportFile[] = [];
-        const sources = toBulkChartCaptureSources(
-          charts,
-          captureFn,
-          prepareElement,
-        );
-        try {
-          for (const [index, source] of sources.entries()) {
-            const canvas = await source.capture();
-            try {
-              files.push({
-                filename: `${String(index + 1).padStart(2, "0")}-${source.filename}`,
-                blob: await encodePng(canvas),
-              });
-            } finally {
-              releaseCanvas(canvas);
-            }
-          }
-        } finally {
-          await restoreChartExportViews(charts);
-        }
-        downloadFile(await zipFn(files), getZipFilename());
-      },
-      null,
-      "png",
-    );
-  }, [
-    capture,
-    downloadFile,
-    encodePng,
-    getZipFilename,
-    listCharts,
-    runCapture,
-    zipFiles,
-  ]);
-
-  const downloadPdf = useCallback(
-    async (documentTitle: string, extraPages?: PdfTextPage[]) => {
+  const downloadAll = useCallback(
+    async (options?: DownloadPngOptions) => {
       await runCapture(
         async () => {
-          const charts = listCharts();
-          if (charts.length === 0 && (extraPages?.length ?? 0) === 0) {
+          const registered = listCharts();
+          const documentGroups = resolveRegisteredChartGroups(
+            registered,
+            options,
+          );
+          const chartsForRestore = documentGroups.flatMap(
+            (group) => group.charts,
+          );
+          if (chartsForRestore.length === 0) {
             throw new Error("The report is not ready to export yet.");
           }
           const captureFn = await resolveCapture(capture);
-          const prepareElement = await resolvePrepareElement(capture);
+          const prepareElement = await resolvePrepareElement();
+          const zipFn = await resolveZip(zipFiles);
+          const filePlans: {
+            prefix: string;
+            source: ChartCaptureSource;
+          }[] = [];
+          for (const group of documentGroups) {
+            const prefix = group.title
+              ? `${slugifyExportName(group.title)}-`
+              : "";
+            for (const source of toCaptureSources(
+              group.charts,
+              captureFn,
+              prepareElement,
+            )) {
+              filePlans.push({ prefix, source });
+            }
+          }
+          try {
+            const captureRevealedSurface =
+              capture ??
+              ((element: HTMLElement) => captureVisibleChartElement(element));
+            const canvases = await captureChartSourcesForBulkExport(
+              filePlans.map((plan) => plan.source),
+              captureRevealedSurface,
+            );
+            const files: ChartExportFile[] = await Promise.all(
+              canvases.map(async (canvas, index) => {
+                const plan = filePlans[index];
+                if (!plan) {
+                  throw new Error("Missing export plan for captured chart.");
+                }
+                try {
+                  return {
+                    filename: `${String(index + 1).padStart(2, "0")}-${plan.prefix}${plan.source.filename}`,
+                    blob: await encodePng(canvas),
+                  };
+                } finally {
+                  releaseCanvas(canvas);
+                }
+              }),
+            );
+            downloadFile(await zipFn(files), getZipFilename());
+          } finally {
+            await restoreChartExportViews(chartsForRestore);
+          }
+        },
+        null,
+        "png",
+      );
+    },
+    [
+      capture,
+      downloadFile,
+      encodePng,
+      getZipFilename,
+      listCharts,
+      runCapture,
+      zipFiles,
+    ],
+  );
+
+  const downloadPdf = useCallback(
+    async (documentTitle: string, options?: DownloadPdfOptions) => {
+      const extraPages = options?.extraPages;
+      await runCapture(
+        async () => {
+          const registered = listCharts();
+          const documentGroups = resolveRegisteredChartGroups(
+            registered,
+            options,
+          );
+
+          const chartsForRestore = documentGroups.flatMap(
+            (group) => group.charts,
+          );
+          if (
+            chartsForRestore.length === 0 &&
+            (extraPages?.length ?? 0) === 0
+          ) {
+            throw new Error("The report is not ready to export yet.");
+          }
+          const captureFn = await resolveCapture(capture);
+          const prepareElement = await resolvePrepareElement();
           const build = await resolvePdf(buildPdf);
           try {
             downloadFile(
               await build(
-                toCaptureSources(charts, captureFn, prepareElement),
+                documentGroups.map((group) => ({
+                  title: group.title,
+                  charts: toCaptureSources(
+                    group.charts,
+                    captureFn,
+                    prepareElement,
+                  ),
+                })),
                 documentTitle,
                 extraPages,
               ),
               getPdfFilename(),
             );
           } finally {
-            await restoreChartExportViews(charts);
+            await restoreChartExportViews(chartsForRestore);
           }
         },
         null,
@@ -323,26 +396,40 @@ export const ChartExportProvider: FC<ChartExportProviderProps> = ({
   );
 
   const downloadHtml = useCallback(
-    async (documentTitle: string) => {
+    async (documentTitle: string, options?: DownloadHtmlOptions) => {
       await runCapture(
         async () => {
-          const charts = listCharts();
-          if (charts.length === 0) {
+          const registered = listCharts();
+          const documentGroups = resolveRegisteredChartGroups(
+            registered,
+            options,
+          );
+          const chartsForRestore = documentGroups.flatMap(
+            (group) => group.charts,
+          );
+          if (chartsForRestore.length === 0) {
             throw new Error("The report is not ready to export yet.");
           }
           const captureFn = await resolveCapture(capture);
-          const prepareElement = await resolvePrepareElement(capture);
+          const prepareElement = await resolvePrepareElement();
           const build = await resolveHtml(buildHtml);
           try {
             downloadFile(
               await build(
-                toCaptureSources(charts, captureFn, prepareElement),
+                documentGroups.map((group) => ({
+                  title: group.title,
+                  charts: toCaptureSources(
+                    group.charts,
+                    captureFn,
+                    prepareElement,
+                  ),
+                })),
                 documentTitle,
               ),
               getHtmlFilename(),
             );
           } finally {
-            await restoreChartExportViews(charts);
+            await restoreChartExportViews(chartsForRestore);
           }
         },
         null,
@@ -360,6 +447,8 @@ export const ChartExportProvider: FC<ChartExportProviderProps> = ({
     () => ({
       downloadChart,
       downloadAll,
+      registryVersion,
+      getRegisteredChartIds,
       downloadPdf,
       downloadHtml,
       downloadingChartId,
@@ -378,6 +467,8 @@ export const ChartExportProvider: FC<ChartExportProviderProps> = ({
       downloadChart,
       downloadHtml,
       downloadPdf,
+      getRegisteredChartIds,
+      registryVersion,
       downloadingChartId,
       exportError,
       exportingFormat,
