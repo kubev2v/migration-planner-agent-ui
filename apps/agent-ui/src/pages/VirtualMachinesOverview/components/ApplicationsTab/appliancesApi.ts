@@ -8,10 +8,7 @@ import type {
 } from "./applianceRulesApi";
 
 export type ApplianceMigrationReadiness =
-  | "not_supported"
-  | "preparation_needed"
-  | "supported"
-  | "unknown";
+  "not_supported" | "preparation_needed" | "supported" | "unknown";
 
 export interface ApplianceMatchingRule {
   ruleId: string;
@@ -67,16 +64,10 @@ export interface ApplianceUnmatchedVmsResult {
 }
 
 export type RuleEvidenceResult =
-  | "matched"
-  | "did_not_match"
-  | "data_unavailable"
-  | "skipped";
+  "matched" | "did_not_match" | "data_unavailable" | "skipped";
 
 export type RuleEvidenceConditionResult =
-  | "matched"
-  | "did_not_match"
-  | "data_unavailable"
-  | "not_evaluated";
+  "matched" | "did_not_match" | "data_unavailable" | "not_evaluated";
 
 export interface VmRuleEvidenceCondition {
   name: string;

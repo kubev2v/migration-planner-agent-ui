@@ -3,10 +3,7 @@ import { getAgentApiBasePath } from "../../../../api/agentApiConfig";
 
 export type ApplianceRuleKind = "default" | "custom";
 export type ApplianceRuleOsvVerdict =
-  | "blocked"
-  | "conditional"
-  | "supported"
-  | "unknown";
+  "blocked" | "conditional" | "supported" | "unknown";
 
 /** Allowed values for rule `osv_verdict` (form + JSON). */
 export const APPLIANCE_RULE_OSV_VERDICTS: ApplianceRuleOsvVerdict[] = [

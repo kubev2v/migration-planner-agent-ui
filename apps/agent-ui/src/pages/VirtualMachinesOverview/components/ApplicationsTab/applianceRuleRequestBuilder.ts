@@ -17,13 +17,7 @@ export type RuleConditionField =
   | "nested_hv";
 
 export type RuleConditionOperator =
-  | "contains"
-  | "equals"
-  | "regex"
-  | ">"
-  | ">="
-  | "<"
-  | "<=";
+  "contains" | "equals" | "regex" | ">" | ">=" | "<" | "<=";
 
 export interface RuleConditionFormState {
   /** Stable React key for in-form condition rows (not sent to the API). */
