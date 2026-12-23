@@ -13,6 +13,10 @@ export interface VMTableFilterOptions {
   groups: string[];
   applications: string[];
   guestOs: string[];
+  /** Distinct guest OS values from VM configuration (appliance rules `guest_id`). */
+  osConfigs: string[];
+  /** Distinct guest OS values from VMware Tools (appliance rules `os_tools`). */
+  osTools: string[];
 }
 
 export interface VMTableProps {

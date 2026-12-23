@@ -125,6 +125,8 @@ const EMPTY_FILTER_OPTIONS: VMTableFilterOptions = {
   groups: [],
   applications: [],
   guestOs: [],
+  osConfigs: [],
+  osTools: [],
 };
 
 /** Extract a human-readable message from an RTK Query / SDK error. */

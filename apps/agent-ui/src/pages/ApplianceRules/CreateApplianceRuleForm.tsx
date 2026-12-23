@@ -28,12 +28,15 @@ import {
   useWatch,
 } from "react-hook-form";
 import * as yup from "yup";
+import { useGetVMFilterOptionsQuery } from "../../store/api/vmsEndpoints";
 import { APPLIANCE_RULE_OSV_VERDICT_OPTIONS } from "../VirtualMachinesOverview/components/ApplicationsTab/applianceRuleDisplay";
 import {
   APPLIANCE_CATEGORY_OPTIONS,
   APPLIANCE_VENDOR_OPTIONS,
   buildRuleRequestFromForm,
   type CreateRuleFormState,
+  guestOsSelectOptionsForRuleField,
+  isGuestOsRuleConditionField,
   isValidAgentRegexPattern,
   newRuleConditionFormState,
   RULE_CONDITION_FIELD_OPTIONS,
@@ -48,6 +51,7 @@ import {
   type ApplianceRuleOsvVerdict,
   type ApplianceRuleRequest,
 } from "../VirtualMachinesOverview/components/ApplicationsTab/applianceRulesApi";
+import { GuestOsRuleConditionSelect } from "./GuestOsRuleConditionSelect";
 
 const REQUIRED_FIELD_ERROR = "Enter a value for this required field.";
 const CONFIDENCE_LEVELS: ApplianceRuleMaxConfidence[] = [
@@ -319,6 +323,12 @@ function getConditionValueHelpText(
   if (field === "nested_hv") {
     return "Choose whether nested virtualization is enabled.";
   }
+  if (field === "guest_id" && operator === "equals") {
+    return "Matches the guest OS set on the VM in vSphere (configuration), which may be a generic value.";
+  }
+  if (field === "os_tools" && operator === "equals") {
+    return "Matches the guest OS reported by VMware Tools when tools are installed and reporting.";
+  }
   return getConditionHelpText(operator);
 }
 
@@ -372,6 +382,14 @@ export const CreateApplianceRuleForm: React.FC<
   const vendorOptions = useMemo(
     () => selectOptionsWithValue(VENDOR_OPTIONS, vendorValue),
     [vendorValue],
+  );
+  const { data: vmFilterOptions } = useGetVMFilterOptionsQuery();
+  const guestOsFilterLists = useMemo(
+    () => ({
+      osConfigs: vmFilterOptions?.osConfigs ?? [],
+      osTools: vmFilterOptions?.osTools ?? [],
+    }),
+    [vmFilterOptions?.osConfigs, vmFilterOptions?.osTools],
   );
   const [expandedConditions, setExpandedConditions] = useState<
     Record<string, boolean>
@@ -450,10 +468,9 @@ export const CreateApplianceRuleForm: React.FC<
             const selectedField = condition.field as RuleConditionField;
             const selectedOperator =
               condition.operator as RuleConditionOperator;
-            const isStructuredField =
-              selectedField === "disk_geometry_mib" ||
-              selectedField === "nic_count" ||
-              selectedField === "nested_hv";
+            const isGuestOsField = isGuestOsRuleConditionField(selectedField);
+            const useGuestOsPicker =
+              isGuestOsField && selectedOperator === "equals";
             const isOperatorDisabled = selectedField === "nested_hv";
             const conditionTitle = `Rule condition ${index + 1}: ${getConditionLabel(selectedField)}`;
             const isExpanded = expandedConditions[field.id] ?? true;
@@ -484,22 +501,61 @@ export const CreateApplianceRuleForm: React.FC<
                                 options={CONDITION_FIELD_OPTIONS}
                                 onValueChange={(value) => {
                                   const nextField = value as RuleConditionField;
-                                  const nextIsStructured =
+                                  const nextIsGuestOs =
+                                    isGuestOsRuleConditionField(nextField);
+                                  const currentIsGuestOs =
+                                    isGuestOsRuleConditionField(selectedField);
+                                  const nextIsStrict =
                                     nextField === "nested_hv" ||
                                     nextField === "nic_count" ||
                                     nextField === "disk_geometry_mib";
-                                  if (nextIsStructured || isStructuredField) {
+                                  const currentIsStrict =
+                                    selectedField === "disk_geometry_mib" ||
+                                    selectedField === "nic_count" ||
+                                    selectedField === "nested_hv";
+
+                                  if (nextIsStrict) {
                                     formMethods.setValue(
                                       `conditions.${index}.operator`,
-                                      nextIsStructured ? "equals" : "contains",
+                                      "equals",
+                                      { shouldValidate: true },
+                                    );
+                                  } else if (
+                                    nextIsGuestOs &&
+                                    !currentIsGuestOs
+                                  ) {
+                                    formMethods.setValue(
+                                      `conditions.${index}.operator`,
+                                      "equals",
+                                      { shouldValidate: true },
+                                    );
+                                  } else if (
+                                    !nextIsStrict &&
+                                    !nextIsGuestOs &&
+                                    (currentIsStrict || currentIsGuestOs)
+                                  ) {
+                                    formMethods.setValue(
+                                      `conditions.${index}.operator`,
+                                      "contains",
                                       { shouldValidate: true },
                                     );
                                   }
-                                  formMethods.setValue(
-                                    `conditions.${index}.value`,
-                                    nextField === "nested_hv" ? "true" : "",
-                                    { shouldValidate: true },
-                                  );
+
+                                  if (nextField === "nested_hv") {
+                                    formMethods.setValue(
+                                      `conditions.${index}.value`,
+                                      "true",
+                                      { shouldValidate: true },
+                                    );
+                                  } else if (
+                                    !(nextIsGuestOs && currentIsGuestOs)
+                                  ) {
+                                    formMethods.setValue(
+                                      `conditions.${index}.value`,
+                                      "",
+                                      { shouldValidate: true },
+                                    );
+                                  }
                                 }}
                               />
                             </GridItem>
@@ -538,6 +594,36 @@ export const CreateApplianceRuleForm: React.FC<
                                   { value: "true", label: "Enabled" },
                                   { value: "false", label: "Disabled" },
                                 ]}
+                                helpText={getConditionValueHelpText(
+                                  selectedField,
+                                  selectedOperator,
+                                )}
+                              />
+                            ) : useGuestOsPicker ? (
+                              <GuestOsRuleConditionSelect
+                                label="Guest operating system"
+                                id={`rule-condition-value-${index}`}
+                                name={`conditions.${index}.value`}
+                                isRequired
+                                options={guestOsSelectOptionsForRuleField(
+                                  selectedField,
+                                  guestOsFilterLists,
+                                  condition.value,
+                                )}
+                                helpText={getConditionValueHelpText(
+                                  selectedField,
+                                  selectedOperator,
+                                )}
+                              />
+                            ) : isGuestOsField ? (
+                              <TextInputFormGroup
+                                label="Value"
+                                id={`rule-condition-value-${index}`}
+                                name={`conditions.${index}.value`}
+                                isRequired
+                                placeholder={getConditionPlaceholder(
+                                  selectedField,
+                                )}
                                 helpText={getConditionValueHelpText(
                                   selectedField,
                                   selectedOperator,

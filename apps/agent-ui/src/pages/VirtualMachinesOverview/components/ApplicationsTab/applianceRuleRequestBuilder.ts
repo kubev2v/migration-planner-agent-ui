@@ -12,9 +12,18 @@ export type RuleConditionField =
   | "annotation"
   | "name"
   | "guest_id"
+  | "os_tools"
   | "disk_geometry_mib"
   | "nic_count"
   | "nested_hv";
+
+export type GuestOsRuleConditionField = "guest_id" | "os_tools";
+
+export function isGuestOsRuleConditionField(
+  field: RuleConditionField,
+): field is GuestOsRuleConditionField {
+  return field === "guest_id" || field === "os_tools";
+}
 
 export type RuleConditionOperator =
   "contains" | "equals" | "regex" | ">" | ">=" | "<" | "<=";
@@ -127,7 +136,8 @@ export const RULE_CONDITION_FIELD_OPTIONS: {
   { value: "vapp_product", label: "Product name" },
   { value: "annotation", label: "VM annotation" },
   { value: "name", label: "VM name" },
-  { value: "guest_id", label: "Operating system identifier" },
+  { value: "guest_id", label: "Configured guest OS" },
+  { value: "os_tools", label: "OS reported by VMware Tools" },
   { value: "disk_geometry_mib", label: "Disk size (MiB)" },
   { value: "nic_count", label: "Network adapter count" },
   { value: "nested_hv", label: "Nested virtualization" },
@@ -143,6 +153,7 @@ const EXPRESSION_LHS_BY_FIELD: Record<RuleConditionField, string> = {
   annotation: "Annotation",
   name: "Name",
   guest_id: "GuestID",
+  os_tools: "os_tools",
   disk_geometry_mib: "disk_geometry",
   nic_count: "NICCount",
   nested_hv: "NestedHVEnabled",
@@ -204,9 +215,29 @@ const KNOWN_CONDITION_FIELDS = new Set<string>([
   "annotation",
   "name",
   "guest_id",
+  "os_tools",
   "nic_count",
   "nested_hv",
 ]);
+
+export function guestOsSelectOptionsForRuleField(
+  field: GuestOsRuleConditionField,
+  options: { osConfigs: string[]; osTools: string[] },
+  selectedValue: string | undefined,
+): { value: string; label: string }[] {
+  const values = [
+    ...new Set(
+      (field === "guest_id" ? options.osConfigs : options.osTools).filter(
+        Boolean,
+      ),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+  const base = [
+    { value: "", label: "Select guest operating system" },
+    ...values.map((os) => ({ value: os, label: os })),
+  ];
+  return selectOptionsWithValue(base, selectedValue);
+}
 
 function isRuleConditionField(name: string): name is RuleConditionField {
   return KNOWN_CONDITION_FIELDS.has(name);

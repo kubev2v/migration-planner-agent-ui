@@ -101,6 +101,8 @@ export function useVMTableLogic({
     groups: [],
     applications: [],
     guestOs: [],
+    osConfigs: [],
+    osTools: [],
   },
   selectedVMs = new Set<string>(),
   onSelectionChange,

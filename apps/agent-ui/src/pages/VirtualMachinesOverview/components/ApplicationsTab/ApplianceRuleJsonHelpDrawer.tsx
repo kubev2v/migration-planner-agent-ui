@@ -64,9 +64,10 @@ const HELP_SECTIONS: { title: string; body: React.ReactNode }[] = [
       <>
         Non-empty array. Each item needs a <code>name</code> from the supported
         condition vocabulary (for example <code>vapp_product</code>,{" "}
-        <code>annotation</code>, <code>name</code>, <code>guest_id</code>) and
-        either an <code>expression</code> (filter DSL) or a{" "}
-        <code>function</code> payload such as <code>disk_geometry</code>.
+        <code>annotation</code>, <code>name</code>, <code>guest_id</code>,{" "}
+        <code>os_tools</code>) and either an <code>expression</code> (filter
+        DSL) or a <code>function</code> payload such as{" "}
+        <code>disk_geometry</code>.
       </>
     ),
   },
