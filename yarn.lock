@@ -705,7 +705,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.93.0"
     react-redux: "npm:^9.3.1"
-    react-router-dom: "npm:^7.18.7"
+    react-router-dom: "npm:^7.18.8"
     victory: "npm:^37.4.1"
     victory-core: "npm:^37.4.1"
     yup: "npm:^1.7.1"
@@ -748,7 +748,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.93.0"
     react-redux: "npm:^9.3.1"
-    react-router-dom: "npm:^7.18.7"
+    react-router-dom: "npm:^7.18.8"
     yup: "npm:^1.7.1"
   languageName: unknown
   linkType: soft
@@ -757,7 +757,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@openshift-migration-advisor/shared-components@workspace:packages/shared-components"
   dependencies:
-    html2canvas-pro: "npm:^2.6.6"
+    html2canvas-pro: "npm:^2.6.7"
     jspdf: "npm:^4.2.1"
     jszip: "npm:^3.10.2"
   languageName: unknown
@@ -2339,10 +2339,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"html2canvas-pro@npm:^2.6.6":
-  version: 2.6.6
-  resolution: "html2canvas-pro@npm:2.6.6"
-  checksum: 10c0/02793baaef8a4a09ffc7f1ef2a1886edb6ccfb93ad73f71c7ed741f935ea7252a4a765d00e3e6666b36b0cb2c0b531313e34452460d34ad230e7784d772cb04e
+"html2canvas-pro@npm:^2.6.7":
+  version: 2.6.7
+  resolution: "html2canvas-pro@npm:2.6.7"
+  checksum: 10c0/a588b3751eaa882aa117850dd9a27cf2080c1ec5dbd1de319605ebbadabec94ac54a5abbf346800203f479be3570a990886570c55e2161d30da81e5c9ea5128b
   languageName: node
   linkType: hard
 
@@ -2729,7 +2729,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"knip@npm:^6.56.0":
+"knip@npm:^6.56.2":
   version: 6.56.2
   resolution: "knip@npm:6.56.2"
   dependencies:
@@ -2947,7 +2947,7 @@ __metadata:
     "@types/react-dom": "npm:^18.3.7"
     "@vitejs/plugin-react": "npm:^6.3.1"
     jsdom: "npm:^30.1.3"
-    knip: "npm:^6.56.0"
+    knip: "npm:^6.56.2"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.4.4"
     vitest: "npm:^4.1.12"
@@ -3445,7 +3445,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-router-dom@npm:^7.18.7":
+"react-router-dom@npm:^7.18.8":
   version: 7.18.8
   resolution: "react-router-dom@npm:7.18.8"
   dependencies:
