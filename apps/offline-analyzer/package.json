@@ -30,7 +30,7 @@
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.93.0",
     "react-redux": "^9.3.1",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "yup": "^1.7.1"
   },
   "devDependencies": {
