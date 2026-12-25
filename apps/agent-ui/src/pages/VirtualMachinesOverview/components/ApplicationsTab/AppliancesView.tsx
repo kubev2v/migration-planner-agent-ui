@@ -1,4 +1,5 @@
 import { css } from "@emotion/css";
+import { ReportTabPdfExportSurface } from "@openshift-migration-advisor/shared-components";
 import {
   Alert,
   AlertActionCloseButton,
@@ -439,24 +440,26 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             ref={detectedSubTabRef}
             hidden={activeSubTab !== APPLIANCES_SUBTAB.detected}
           >
-            <DetectedAppliancesTab
-              appliances={appliances}
-              rules={rulesList}
-              loading={loading}
-              error={error}
-              unmatchedVmCount={unmatchedVmsResult?.unmatchedVmCount ?? 0}
-              unmatchedVms={unmatchedVmsResult?.unmatchedVms ?? []}
-              unmatchedLoading={unmatchedVmsFetching}
-              unmatchedError={unmatchedVmsError}
-              onRetryUnmatched={() => {
-                void refetchUnmatchedVms();
-              }}
-              agentApi={agentApi}
-              vmScopeExpression={vmScopeExpression}
-              selectedApplianceName={selectedApplianceName}
-              onClearSelectedAppliance={onClearSelectedAppliance}
-              onNavigateToVm={onNavigateToVm}
-            />
+            <ReportTabPdfExportSurface variant="appliances">
+              <DetectedAppliancesTab
+                appliances={appliances}
+                rules={rulesList}
+                loading={loading}
+                error={error}
+                unmatchedVmCount={unmatchedVmsResult?.unmatchedVmCount ?? 0}
+                unmatchedVms={unmatchedVmsResult?.unmatchedVms ?? []}
+                unmatchedLoading={unmatchedVmsFetching}
+                unmatchedError={unmatchedVmsError}
+                onRetryUnmatched={() => {
+                  void refetchUnmatchedVms();
+                }}
+                agentApi={agentApi}
+                vmScopeExpression={vmScopeExpression}
+                selectedApplianceName={selectedApplianceName}
+                onClearSelectedAppliance={onClearSelectedAppliance}
+                onNavigateToVm={onNavigateToVm}
+              />
+            </ReportTabPdfExportSurface>
           </TabContent>
 
           <TabContent

@@ -1,7 +1,7 @@
 import { Alert } from "@patternfly/react-core";
 import type { FC } from "react";
 import { useCallback, useEffect, useState } from "react";
-
+import { RecommendationResultsExportSurface } from "../../recommendationPdfExport.js";
 import { canCopyToClipboard, copyToClipboard } from "../clipboard.js";
 import { getRecommendationToolTitle } from "../constants.js";
 import type { RecommendationScopedToolProps } from "../scopedRecommendationToolProps.js";
@@ -100,12 +100,17 @@ export const TimeEstimationToolView: FC<TimeEstimationToolViewProps> = ({
           />
         }
         resultsContent={
-          <TimeEstimationResult
-            clusterName={scopeLabel}
-            estimationOutput={migrationEstimation}
-            isLoading={isCalculatingEstimation}
-            error={estimationError}
-          />
+          <RecommendationResultsExportSurface
+            toolId="time-estimation"
+            ready={phase === "results" && Boolean(migrationEstimation)}
+          >
+            <TimeEstimationResult
+              clusterName={scopeLabel}
+              estimationOutput={migrationEstimation}
+              isLoading={isCalculatingEstimation}
+              error={estimationError}
+            />
+          </RecommendationResultsExportSurface>
         }
         onGenerate={handleCalculate}
         isLoading={isCalculatingEstimation}

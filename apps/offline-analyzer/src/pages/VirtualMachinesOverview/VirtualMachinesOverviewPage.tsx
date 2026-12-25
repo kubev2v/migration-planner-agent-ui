@@ -1,11 +1,14 @@
 import {
+  buildOfflineAnalyzerPdfExportSectionTree,
   ChartExportProvider,
   InventoryDetailsPanel,
   InventoryDetailsView,
   MigrationRecommendationsPanel,
   NetworkingInventoryDetails,
+  PdfExportModal,
   type RecommendationToolId,
   ReportCollectionMetadata,
+  useOverviewChartExportModal,
 } from "@openshift-migration-advisor/shared-components";
 import {
   Alert,
@@ -92,6 +95,7 @@ import {
   setTabParam,
   setVcenterParam,
 } from "./reportTabNavigation";
+import { usePrepareOverviewPdfExport } from "./usePrepareOverviewPdfExport";
 import { normalizeVirtualMachines } from "./virtualMachineParsing";
 
 const EMPTY_FILTER_OPTIONS: VMTableFilterOptions = {
@@ -104,7 +108,15 @@ const EMPTY_FILTER_OPTIONS: VMTableFilterOptions = {
   guestOs: [],
 };
 
-export const ReportContainer: React.FC = () => {
+export const ReportContainer: React.FC = () => (
+  <ChartExportProvider>
+    <ReportContainerInner />
+  </ChartExportProvider>
+);
+
+ReportContainer.displayName = "ReportContainer";
+
+const ReportContainerInner: React.FC = () => {
   const agentApi = getAgentApiClient();
   const { data: collections } = useListCollectionsQuery();
   const hasCollectionData = (collections?.length ?? 0) > 0;
@@ -121,7 +133,6 @@ export const ReportContainer: React.FC = () => {
   const [vmsPage, setVmsPage] = useState(1);
   const [vmsPageSize, setVmsPageSize] = useState(20);
   const [vmsSortFields, setVmsSortFields] = useState<string[]>([]);
-
   const overviewTabRef = useRef<HTMLElement>(null);
   const inventoryDetailsTabRef = useRef<HTMLElement>(null);
   const vmsTabRef = useRef<HTMLElement>(null);
@@ -146,11 +157,16 @@ export const ReportContainer: React.FC = () => {
 
   const handleOpenRecommendationTool = useCallback(
     (toolId: RecommendationToolId) => {
-      const params = buildRecommendationsTabUrl(searchParams);
-      setRecommendationToolParam(params, toolId);
-      setSearchParams(params, { replace: true });
+      setSearchParams(
+        (current) => {
+          const params = buildRecommendationsTabUrl(current);
+          setRecommendationToolParam(params, toolId);
+          return params;
+        },
+        { replace: true },
+      );
     },
-    [searchParams, setSearchParams],
+    [setSearchParams],
   );
 
   const handleCloseRecommendationTool = useCallback(() => {
@@ -164,6 +180,18 @@ export const ReportContainer: React.FC = () => {
     hasActiveFilters(initialVMFilters),
   );
   const selectedRecommendationTool = getRecommendationToolParam(searchParams);
+
+  useEffect(() => {
+    if (
+      !selectedRecommendationTool ||
+      searchParams.get("tab") === "recommendations"
+    ) {
+      return;
+    }
+    setSearchParams(buildRecommendationsTabUrl(searchParams), {
+      replace: true,
+    });
+  }, [searchParams, selectedRecommendationTool, setSearchParams]);
 
   // --- Server data (RTK Query) ---------------------------------------------
   // The assessment inventory drives the dashboard, the header counts and the
@@ -246,7 +274,9 @@ export const ReportContainer: React.FC = () => {
       page: vmsPage,
       pageSize: vmsPageSize,
     },
-    { skip: activeTab !== REPORT_TAB.vms },
+    {
+      skip: activeTab !== REPORT_TAB.vms,
+    },
   );
   const vmsList = useMemo(
     () => normalizeVirtualMachines(vmsData?.virtualMachines),
@@ -280,6 +310,50 @@ export const ReportContainer: React.FC = () => {
   } = useExportInventory(agentApi, {
     hasCollectionData,
     hasInventory: Boolean(inventory),
+  });
+
+  const pdfDocumentTitle = useMemo(() => {
+    if (!inventory) {
+      return "Virtual machines overview";
+    }
+    const aggregateView = getInventoryAggregateView(inventory);
+    const view = buildClusterViewModel({
+      infra: aggregateView.infra,
+      vms: aggregateView.vms,
+      clusters: aggregateView.clusters,
+      selectedClusterId,
+    });
+    return `Virtual machines overview - ${view.selectionLabel}`;
+  }, [inventory, selectedClusterId]);
+
+  const pdfExportSectionTree = useMemo(
+    () =>
+      buildOfflineAnalyzerPdfExportSectionTree(ENABLED_RECOMMENDATION_TOOL_IDS),
+    [],
+  );
+
+  const { preparePdfExport } = usePrepareOverviewPdfExport({
+    applicationsFetching: false,
+  });
+
+  const {
+    isOpen: isChartExportModalOpen,
+    exportFormat: chartExportModalFormat,
+    sectionTree: chartExportSections,
+    availableChartIds: chartExportAvailableChartIds,
+    openExportModal: openChartExportModal,
+    closeModal: closeChartExportModal,
+    confirmExport: confirmChartExport,
+    isExporting: isChartExportBusy,
+  } = useOverviewChartExportModal({
+    documentTitle: pdfDocumentTitle,
+    sectionTree: pdfExportSectionTree,
+    onPrepareExport: async (chartIdsForPrefetch) => {
+      await preparePdfExport(chartIdsForPrefetch, {
+        applications: false,
+        appliances: false,
+      });
+    },
   });
 
   const vcenterSelectDisabled = !showVcenterSelect;
@@ -449,14 +523,17 @@ export const ReportContainer: React.FC = () => {
   };
 
   return (
-    <ChartExportProvider>
+    <>
       <PageSection hasBodyWrapper={false}>
         <Stack hasGutter>
           <StackItem>
             <OverviewReportHeader
               showExport={showExport}
               onExportInventory={openExportModal}
-              documentTitle={`Virtual machines overview - ${clusterView.selectionLabel}`}
+              onExportPdf={() => openChartExportModal("pdf")}
+              onExportHtml={() => openChartExportModal("html")}
+              onExportPng={() => openChartExportModal("png")}
+              documentTitle={pdfDocumentTitle}
               enableHtml={clusterView.isAggregateView}
               onRvtoolsUploadSuccess={() => setRvtoolsAppendSuccess(true)}
             />
@@ -750,9 +827,18 @@ export const ReportContainer: React.FC = () => {
           onClose={closeExportModal}
           onExport={confirmExport}
         />
+        <PdfExportModal
+          isOpen={isChartExportModalOpen}
+          exportFormat={chartExportModalFormat}
+          sections={chartExportSections}
+          availableChartIds={chartExportAvailableChartIds}
+          isExporting={isChartExportBusy}
+          onClose={closeChartExportModal}
+          onExport={confirmChartExport}
+        />
       </PageSection>
-    </ChartExportProvider>
+    </>
   );
 };
 
-ReportContainer.displayName = "ReportContainer";
+ReportContainerInner.displayName = "ReportContainerInner";

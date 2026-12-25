@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { useMemo, useState } from "react";
-
+import { RecommendationResultsExportSurface } from "../../recommendationPdfExport.js";
 import { getRecommendationToolTitle } from "../constants.js";
 import type { RecommendationScopedToolProps } from "../scopedRecommendationToolProps.js";
 import type { ClusterRequirementsResponseLike } from "./architecture/clusterRequirementsResponseLike.js";
@@ -83,13 +83,18 @@ export const ArchitectureToolView: FC<ArchitectureToolViewProps> = ({
         id="architecture"
         preferencesContent={formSection}
         resultsContent={
-          <SizingResult
-            clusterName={scopeLabel}
-            formValues={formValues}
-            sizerOutput={sizerOutput}
-            isLoading={isCalculating}
-            error={calculationError}
-          />
+          <RecommendationResultsExportSurface
+            toolId="architecture"
+            ready={phase === "results" && Boolean(sizerOutput)}
+          >
+            <SizingResult
+              clusterName={scopeLabel}
+              formValues={formValues}
+              sizerOutput={sizerOutput}
+              isLoading={isCalculating}
+              error={calculationError}
+            />
+          </RecommendationResultsExportSurface>
         }
         onGenerate={() => void calculate()}
         isLoading={isCalculating}

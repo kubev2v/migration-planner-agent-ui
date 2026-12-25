@@ -78,6 +78,9 @@ interface OverviewReportHeaderProps {
   onExportCsv?: () => void;
   onExportXlsx?: () => void;
   onExportJsonZip?: () => void;
+  onExportPdf?: () => void;
+  onExportHtml?: () => void;
+  onExportPng?: () => void;
   isInventoryExporting?: boolean;
   inventoryExportError?: string | null;
   onClearInventoryExportError?: () => void;
@@ -90,6 +93,9 @@ export const OverviewReportHeader: React.FC<OverviewReportHeaderProps> = ({
   onExportCsv,
   onExportXlsx,
   onExportJsonZip,
+  onExportPdf,
+  onExportHtml,
+  onExportPng,
   isInventoryExporting = false,
   inventoryExportError = null,
   onClearInventoryExportError,
@@ -98,22 +104,27 @@ export const OverviewReportHeader: React.FC<OverviewReportHeaderProps> = ({
 }) => {
   const charts = useChartExport();
   const exportOptions = buildOverviewExportOptions({
-    onExportPdf: charts
-      ? () => {
-          void charts.downloadPdf(documentTitle);
-        }
-      : undefined,
-    onExportPng: charts
-      ? () => {
-          void charts.downloadAll();
-        }
-      : undefined,
+    onExportPdf:
+      onExportPdf ??
+      (charts
+        ? () => {
+            void charts.downloadPdf(documentTitle);
+          }
+        : undefined),
+    onExportPng:
+      onExportPng ??
+      (charts
+        ? () => {
+            void charts.downloadAll();
+          }
+        : undefined),
     onExportHtml:
-      charts && enableHtml
+      onExportHtml ??
+      (charts && enableHtml
         ? () => {
             void charts.downloadHtml(documentTitle);
           }
-        : undefined,
+        : undefined),
     onExportCsv: showExport ? onExportCsv : undefined,
     onExportXlsx: showExport ? onExportXlsx : undefined,
     onExportJsonZip: showExport ? onExportJsonZip : undefined,

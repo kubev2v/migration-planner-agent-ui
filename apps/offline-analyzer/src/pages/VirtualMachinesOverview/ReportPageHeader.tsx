@@ -80,6 +80,9 @@ ReportPageHeader.displayName = "ReportPageHeader";
 interface OverviewReportHeaderProps {
   showExport?: boolean;
   onExportInventory?: () => void;
+  onExportPdf?: () => void;
+  onExportHtml?: () => void;
+  onExportPng?: () => void;
   documentTitle: string;
   enableHtml?: boolean;
   onRvtoolsUploadSuccess?: () => void;
@@ -88,28 +91,36 @@ interface OverviewReportHeaderProps {
 export const OverviewReportHeader: React.FC<OverviewReportHeaderProps> = ({
   showExport = false,
   onExportInventory,
+  onExportPdf,
+  onExportHtml,
+  onExportPng,
   documentTitle,
   enableHtml = true,
   onRvtoolsUploadSuccess,
 }) => {
   const charts = useChartExport();
   const exportOptions = buildOverviewExportOptions({
-    onExportPdf: charts
-      ? () => {
-          void charts.downloadPdf(documentTitle);
-        }
-      : undefined,
-    onExportPng: charts
-      ? () => {
-          void charts.downloadAll();
-        }
-      : undefined,
+    onExportPdf:
+      onExportPdf ??
+      (charts
+        ? () => {
+            void charts.downloadPdf(documentTitle);
+          }
+        : undefined),
+    onExportPng:
+      onExportPng ??
+      (charts
+        ? () => {
+            void charts.downloadAll();
+          }
+        : undefined),
     onExportHtml:
-      charts && enableHtml
+      onExportHtml ??
+      (charts && enableHtml
         ? () => {
             void charts.downloadHtml(documentTitle);
           }
-        : undefined,
+        : undefined),
     onExportInventory: showExport ? onExportInventory : undefined,
   });
 

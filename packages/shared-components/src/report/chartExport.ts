@@ -49,7 +49,32 @@ export type ChartCaptureSource = {
   title: string;
   filename: string;
   capture: () => Promise<HTMLCanvasElement>;
+  /**
+   * Captures after the report tab panel is already visible (bulk export batches
+   * one hidden-tab reveal per tab).
+   */
+  captureOnVisibleSurface?: (
+    captureVisible: (
+      element: HTMLElement,
+      options?: import("./captureChartElement.js").CaptureChartElementOptions,
+    ) => Promise<HTMLCanvasElement>,
+  ) => Promise<HTMLCanvasElement>;
+  /** Nearest `report-tab-*` ancestor id, when present. */
+  reportTabPanelId?: string;
+  reportTabRevealElement?: HTMLElement;
 };
+
+export function getReportTabPanelId(element: HTMLElement): string | undefined {
+  let node: HTMLElement | null = element;
+  while (node) {
+    const { id } = node;
+    if (id.startsWith("report-tab-")) {
+      return id;
+    }
+    node = node.parentElement;
+  }
+  return undefined;
+}
 
 /** One label/value row rendered on a {@link PdfTextPage}. */
 export type PdfTextPageItem = {
@@ -152,6 +177,8 @@ export function toBulkChartCaptureSources(
         (cyclesViews
           ? chartPngFilename(view.title, `${chart.id}-${view.id}`)
           : chart.filename),
+      reportTabPanelId: getReportTabPanelId(chart.element),
+      reportTabRevealElement: chart.element,
       capture: async () => {
         const restore = prepareElement?.(chart.element);
         try {
@@ -160,6 +187,18 @@ export function toBulkChartCaptureSources(
           }
           await waitForChartExportPaint();
           return await capture(chart.element);
+        } finally {
+          restore?.();
+        }
+      },
+      captureOnVisibleSurface: async (captureVisible) => {
+        const restore = prepareElement?.(chart.element);
+        try {
+          if (cyclesViews && chart.setExportView) {
+            await chart.setExportView(view.id);
+          }
+          await waitForChartExportPaint();
+          return await captureVisible(chart.element);
         } finally {
           restore?.();
         }

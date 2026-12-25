@@ -53,6 +53,21 @@ describe("resolveReportTab", () => {
     );
   });
 
+  it("treats tab=assessment as the overview tab", () => {
+    expect(resolveReportTab(new URLSearchParams("tab=assessment"), false)).toBe(
+      REPORT_TAB.overview,
+    );
+  });
+
+  it("opens recommendations when a recommendation tool is in the URL", () => {
+    expect(
+      resolveReportTab(
+        new URLSearchParams("tab=assessment&recommendationTool=architecture"),
+        false,
+      ),
+    ).toBe(REPORT_TAB.recommendations);
+  });
+
   it("returns the inventory details tab from the URL", () => {
     expect(
       resolveReportTab(new URLSearchParams("tab=inventory-details"), false),

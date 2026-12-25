@@ -1,5 +1,5 @@
 import type { FC } from "react";
-
+import { RecommendationResultsExportSurface } from "../../recommendationPdfExport.js";
 import { getRecommendationToolTitle } from "../constants.js";
 import type { RecommendationScopedToolProps } from "../scopedRecommendationToolProps.js";
 import { ComplexityResult } from "./complexity/ComplexityResult.js";
@@ -37,15 +37,20 @@ export const ComplexityToolView: FC<ComplexityToolViewProps> = ({
     help={<MigrationComplexityHelpPopover />}
     onBack={onBack}
   >
-    <ComplexityResult
-      clusterName={scopeLabel}
-      complexityOutput={complexityEstimation}
-      isLoading={isCalculatingComplexity}
-      error={complexityError}
-      estimationByComplexity={estimationByComplexity}
-      isLoadingEstimationByComplexity={isLoadingEstimationByComplexity}
-      estimationByComplexityError={estimationByComplexityError}
-    />
+    <RecommendationResultsExportSurface
+      toolId="complexity"
+      ready={Boolean(complexityEstimation)}
+    >
+      <ComplexityResult
+        clusterName={scopeLabel}
+        complexityOutput={complexityEstimation}
+        isLoading={isCalculatingComplexity}
+        error={complexityError}
+        estimationByComplexity={estimationByComplexity}
+        isLoadingEstimationByComplexity={isLoadingEstimationByComplexity}
+        estimationByComplexityError={estimationByComplexityError}
+      />
+    </RecommendationResultsExportSurface>
   </ToolLayout>
 );
 

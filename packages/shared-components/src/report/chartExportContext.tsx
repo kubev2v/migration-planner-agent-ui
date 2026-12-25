@@ -12,21 +12,42 @@ import {
   type PdfTextPage,
   type RegisteredChart,
 } from "./chartExport.js";
+import type {
+  ChartExportChartGroup,
+  ChartExportSelectionOptions,
+} from "./chartExportSelection.js";
 
 export type ChartExportFormat = "pdf" | "png" | "html";
 
+export type { ChartExportChartGroup, ChartExportSelectionOptions };
+
+/** @deprecated Use {@link ChartExportChartGroup} */
+export type PdfExportChartGroup = ChartExportChartGroup;
+
+export type DownloadPdfOptions = ChartExportSelectionOptions & {
+  /** Native-text pages appended after the captured chart images. */
+  extraPages?: PdfTextPage[];
+};
+
+export type DownloadHtmlOptions = ChartExportSelectionOptions;
+
+export type DownloadPngOptions = ChartExportSelectionOptions;
+
 export type ChartExportApi = {
   downloadChart: (id: string) => Promise<void>;
-  downloadAll: () => Promise<void>;
-  /**
-   * @param extraPages - Native-text pages appended after the captured chart
-   * images (e.g. calculated recommendations that aren't rendered as charts).
-   */
+  downloadAll: (options?: DownloadPngOptions) => Promise<void>;
+  /** Bumps when export surfaces register or unregister. */
+  registryVersion: number;
+  /** Registered chart export surface ids currently connected in the document. */
+  getRegisteredChartIds: () => string[];
   downloadPdf: (
     documentTitle: string,
-    extraPages?: PdfTextPage[],
+    options?: DownloadPdfOptions,
   ) => Promise<void>;
-  downloadHtml: (documentTitle: string) => Promise<void>;
+  downloadHtml: (
+    documentTitle: string,
+    options?: DownloadHtmlOptions,
+  ) => Promise<void>;
   downloadingChartId: string | null;
   exportingFormat: ChartExportFormat | null;
   exportLoadingLabel: string | null;

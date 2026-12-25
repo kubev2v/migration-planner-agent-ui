@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  type BuildChartDocument,
+  type BuildHtmlDocument,
   type BuildPdfDocument,
   ChartExportProvider,
   useChartExport,
@@ -75,6 +75,20 @@ function RegisteredChart({
   );
 }
 
+function DownloadFilteredPdfButton(): JSX.Element {
+  const exportApi = useChartExport();
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        void exportApi?.downloadPdf("Overview", { chartIds: ["storage"] })
+      }
+    >
+      Download filtered pdf
+    </button>
+  );
+}
+
 function DownloadAllButton(): JSX.Element {
   const exportApi = useChartExport();
   return (
@@ -132,15 +146,18 @@ function DownloadChartButton({ id }: { id: string }): JSX.Element {
 function DownloadPdfButton({
   extraPages,
 }: {
-  extraPages?: Parameters<
-    NonNullable<ReturnType<typeof useChartExport>>["downloadPdf"]
-  >[1];
+  extraPages?: import("../chartExportContext.js").DownloadPdfOptions["extraPages"];
 }): JSX.Element {
   const exportApi = useChartExport();
   return (
     <button
       type="button"
-      onClick={() => void exportApi?.downloadPdf("Overview", extraPages)}
+      onClick={() =>
+        void exportApi?.downloadPdf(
+          "Overview",
+          extraPages ? { extraPages } : undefined,
+        )
+      }
     >
       Download pdf
     </button>
@@ -280,6 +297,37 @@ describe("ChartExportProvider", () => {
     expect(downloadFile).toHaveBeenCalledWith(expect.any(Blob), "disks.png");
   });
 
+  it("builds a PDF from a subset of registered charts when chartIds are set", async () => {
+    const user = userEvent.setup();
+    const capture = vi.fn(async () => fakeCanvas());
+    const buildPdf = vi.fn<BuildPdfDocument>(async () => new Blob(["pdf"]));
+    const downloadFile = vi.fn();
+
+    render(
+      <ChartExportProvider
+        capture={capture}
+        zipFiles={vi.fn()}
+        buildPdf={buildPdf}
+        downloadFile={downloadFile}
+        getPdfFilename={() => "report.pdf"}
+      >
+        <RegisteredChart id="storage" title="Disks" />
+        <RegisteredChart id="network" title="Networks" />
+        <DownloadFilteredPdfButton />
+      </ChartExportProvider>,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Download filtered pdf" }),
+    );
+
+    expect(buildPdf).toHaveBeenCalledTimes(1);
+    expect(buildPdf.mock.calls[0]?.[0]).toHaveLength(1);
+    expect(buildPdf.mock.calls[0]?.[0][0]?.charts[0]).toMatchObject({
+      id: "storage",
+    });
+  });
+
   it("builds a PDF from the same captured canvases", async () => {
     const user = userEvent.setup();
     const capture = vi.fn(async () => fakeCanvas());
@@ -303,7 +351,7 @@ describe("ChartExportProvider", () => {
 
     expect(buildPdf).toHaveBeenCalledTimes(1);
     expect(buildPdf.mock.calls[0]?.[1]).toBe("Overview");
-    expect(buildPdf.mock.calls[0]?.[0][0]).toMatchObject({
+    expect(buildPdf.mock.calls[0]?.[0][0]?.charts[0]).toMatchObject({
       id: "storage",
       title: "Disks",
     });
@@ -375,7 +423,7 @@ describe("ChartExportProvider", () => {
   it("builds HTML from the same captured canvases", async () => {
     const user = userEvent.setup();
     const capture = vi.fn(async () => fakeCanvas());
-    const buildHtml = vi.fn<BuildChartDocument>(async () => new Blob(["html"]));
+    const buildHtml = vi.fn<BuildHtmlDocument>(async () => new Blob(["html"]));
     const downloadFile = vi.fn();
 
     render(
@@ -394,6 +442,7 @@ describe("ChartExportProvider", () => {
     await user.click(screen.getByRole("button", { name: "Download html" }));
 
     expect(buildHtml).toHaveBeenCalledTimes(1);
+    expect(buildHtml.mock.calls[0]?.[0]).toHaveLength(1);
     expect(buildHtml.mock.calls[0]?.[1]).toBe("Overview");
     expect(downloadFile).toHaveBeenCalledWith(expect.any(Blob), "report.html");
   });
@@ -413,16 +462,14 @@ describe("ChartExportProvider", () => {
         return new Blob([files.map((file) => file.filename).join(",")]);
       },
     );
-    const buildPdf = vi.fn(
-      async (
-        sources: { title: string; capture: () => Promise<HTMLCanvasElement> }[],
-      ) => {
-        for (const source of sources) {
+    const buildPdf = vi.fn<BuildPdfDocument>(async (groups) => {
+      for (const group of groups) {
+        for (const source of group.charts) {
           await source.capture();
         }
-        return new Blob(["pdf"]);
-      },
-    );
+      }
+      return new Blob(["pdf"]);
+    });
     const downloadFile = vi.fn();
 
     render(
@@ -443,6 +490,9 @@ describe("ChartExportProvider", () => {
 
     await user.click(screen.getByRole("button", { name: "Download all" }));
     await waitFor(() => expect(zipFiles).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(downloadFile).toHaveBeenCalledWith(expect.any(Blob), "charts.zip"),
+    );
     expect(seenViews).toEqual(["a", "b"]);
     expect(zipFiles.mock.calls[0]?.[0].map((file) => file.filename)).toEqual([
       "01-view-a.png",
@@ -451,14 +501,14 @@ describe("ChartExportProvider", () => {
     expect(screen.getByTestId("active-view")).toHaveTextContent("a");
 
     seenViews.length = 0;
-    await user.click(screen.getByRole("button", { name: "Download pdf" }));
-    await waitFor(() =>
-      expect(downloadFile).toHaveBeenCalledWith(expect.any(Blob), "report.pdf"),
-    );
-    expect(buildPdf.mock.calls[0]?.[0].map((source) => source.title)).toEqual([
-      "View A",
-      "View B",
-    ]);
+    const pdfButton = screen.getByRole("button", { name: "Download pdf" });
+    await waitFor(async () => {
+      await user.click(pdfButton);
+      expect(downloadFile).toHaveBeenCalledWith(expect.any(Blob), "report.pdf");
+    });
+    expect(
+      buildPdf.mock.calls[0]?.[0][0]?.charts.map((source) => source.title),
+    ).toEqual(["View A", "View B"]);
     expect(seenViews).toEqual(["a", "b"]);
     expect(screen.getByTestId("active-view")).toHaveTextContent("a");
   });

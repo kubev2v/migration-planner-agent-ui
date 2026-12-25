@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { captureChartSourcesForBulkExport } from "./captureChartElement.js";
 import {
   type ChartCaptureSource,
   type PdfTextPage,
@@ -6,20 +7,40 @@ import {
 } from "./chartExport.js";
 import { fitPdfImageSize, placePdfBlock, sliceCanvas } from "./pdfPage.js";
 
+/** @deprecated Name kept for callers; uses tab-batched bulk capture. */
+export async function captureChartsForPdf(
+  charts: ChartCaptureSource[],
+): Promise<HTMLCanvasElement[]> {
+  return captureChartSourcesForBulkExport(charts);
+}
+
 const MARGIN_MM = 10;
 const GAP_MM = 8;
 /** Flatten captures onto white; jsPDF cannot embed transparent PNG alpha cleanly. */
 const PAGE_BACKGROUND = "#ffffff";
+
+export type PdfChartDocumentGroup = {
+  /** When empty, no section heading is rendered before `charts`. */
+  title: string;
+  charts: ChartCaptureSource[];
+};
 
 export async function buildPdfFromCharts(
   charts: ChartCaptureSource[],
   documentTitle: string,
   extraPages: PdfTextPage[] = [],
 ): Promise<Blob> {
-  const tocTitles = [
-    ...charts.map((chart) => chart.title),
-    ...extraPages.map((page) => page.title),
-  ];
+  const groups: PdfChartDocumentGroup[] =
+    charts.length > 0 ? [{ title: "", charts }] : [];
+  return buildPdfFromChartGroups(groups, documentTitle, extraPages);
+}
+
+export async function buildPdfFromChartGroups(
+  groups: PdfChartDocumentGroup[],
+  documentTitle: string,
+  extraPages: PdfTextPage[] = [],
+): Promise<Blob> {
+  const tocTitles = buildPdfTableOfContents(groups, extraPages);
 
   const pdf = new jsPDF("p", "mm", "a4");
   const pageWidth = pdf.internal.pageSize.getWidth();
@@ -31,38 +52,64 @@ export async function buildPdfFromCharts(
 
   addCoverPage(pdf, documentTitle, tocTitles, pageWidth, pageHeight);
 
+  const flatCharts = groups.flatMap((group) => group.charts);
+  const capturedCanvases = await captureChartsForPdf(flatCharts);
   let cursorY: number | null = null;
-  for (const chart of charts) {
-    const canvas = await chart.capture();
-    try {
-      if (canvas.width < 1 || canvas.height < 1) {
-        throw new Error("Chart capture produced an empty image");
-      }
-      const size = fitPdfImageSize(
-        canvas.width,
-        canvas.height,
-        contentWidth,
-        contentHeight,
-      );
-      const placement = placePdfBlock(
-        cursorY,
-        size.heightMm,
-        pageTop,
-        pageBottom,
-      );
-      if (placement.needsNewPage) {
+  let capturedIndex = 0;
+  let placedCharts = 0;
+  try {
+    for (const group of groups) {
+      if (group.title) {
         pdf.addPage();
+        cursorY = drawSectionHeading(
+          pdf,
+          group.title,
+          pageTop,
+          contentWidth,
+          pageWidth,
+        );
       }
-      addChartImage(
-        pdf,
-        canvas,
-        MARGIN_MM + (contentWidth - size.widthMm) / 2,
-        placement.y,
-        size.widthMm,
-        size.heightMm,
-      );
-      cursorY = placement.y + size.heightMm + GAP_MM;
-    } finally {
+      for (const _chart of group.charts) {
+        const canvas = capturedCanvases[capturedIndex];
+        capturedIndex += 1;
+        if (canvas.width < 1 || canvas.height < 1) {
+          console.warn(
+            "PDF export skipped a chart that produced an empty capture.",
+          );
+          continue;
+        }
+        const size = fitPdfImageSize(
+          canvas.width,
+          canvas.height,
+          contentWidth,
+          contentHeight,
+        );
+        const placement = placePdfBlock(
+          cursorY,
+          size.heightMm,
+          pageTop,
+          pageBottom,
+        );
+        if (placement.needsNewPage) {
+          pdf.addPage();
+        }
+        addChartImage(
+          pdf,
+          canvas,
+          MARGIN_MM + (contentWidth - size.widthMm) / 2,
+          placement.y,
+          size.widthMm,
+          size.heightMm,
+        );
+        placedCharts += 1;
+        cursorY = placement.y + size.heightMm + GAP_MM;
+      }
+    }
+    if (placedCharts === 0 && extraPages.length === 0) {
+      throw new Error("No chart sections could be captured for PDF export.");
+    }
+  } finally {
+    for (const canvas of capturedCanvases) {
       releaseCanvas(canvas);
     }
   }
@@ -73,6 +120,57 @@ export async function buildPdfFromCharts(
 
   addPageNumbers(pdf, pageWidth, pageHeight);
   return pdf.output("blob");
+}
+
+function titlesMatchForToc(sectionTitle: string, chartTitle: string): boolean {
+  return (
+    sectionTitle.localeCompare(chartTitle, undefined, {
+      sensitivity: "accent",
+    }) === 0
+  );
+}
+
+export function buildPdfTableOfContents(
+  groups: PdfChartDocumentGroup[],
+  extraPages: PdfTextPage[],
+): string[] {
+  const tocTitles: string[] = [];
+  for (const group of groups) {
+    if (group.title) {
+      tocTitles.push(group.title);
+    }
+    for (const chart of group.charts) {
+      if (group.title && titlesMatchForToc(group.title, chart.title)) {
+        continue;
+      }
+      tocTitles.push(chart.title);
+    }
+  }
+  tocTitles.push(...extraPages.map((page) => page.title));
+  return tocTitles;
+}
+
+function drawSectionHeading(
+  pdf: jsPDF,
+  title: string,
+  y: number,
+  contentWidth: number,
+  pageWidth: number,
+): number {
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(14);
+  const lines = pdf.splitTextToSize(title, contentWidth) as string[];
+  let lineY = y + 4;
+  for (const line of lines) {
+    pdf.text(line, MARGIN_MM, lineY);
+    lineY += 6;
+  }
+  pdf.setDrawColor(0, 103, 187);
+  pdf.setLineWidth(0.4);
+  pdf.line(MARGIN_MM, lineY + 1, pageWidth - MARGIN_MM, lineY + 1);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(11);
+  return lineY + 1 + GAP_MM;
 }
 
 function addCoverPage(

@@ -1,4 +1,4 @@
-import type { FC } from "react";
+import { type FC, useCallback, useEffect, useState } from "react";
 import { MigrationRecommendationsView } from "./MigrationRecommendationsView.js";
 import {
   type RecommendationToolComponent,
@@ -33,24 +33,51 @@ export const MigrationRecommendationsPanel: FC<
   filterExpression,
   enabledToolIds,
   tools,
-}) => (
-  <MigrationRecommendationsView
-    selectedTool={selectedTool}
-    onSelectTool={onSelectTool}
-    isAggregateView={isAggregateView}
-    areToolsDisabled={areToolsDisabled}
-    enabledToolIds={enabledToolIds}
-    renderSelectedTool={(tool) => (
-      <RecommendationToolsRouter
-        key={`${collectionId ?? "none"}-${scopeLabel}-${tool}-${filterExpression ?? ""}`}
-        tool={tool}
-        tools={tools}
-        onBack={onBack}
-        scopeLabel={scopeLabel}
-        filterExpression={filterExpression}
-      />
-    )}
-  />
-);
+}) => {
+  const [pendingTool, setPendingTool] = useState<RecommendationToolId | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (selectedTool) {
+      setPendingTool(null);
+    }
+  }, [selectedTool]);
+
+  const handleSelectTool = useCallback(
+    (toolId: RecommendationToolId) => {
+      setPendingTool(toolId);
+      onSelectTool(toolId);
+    },
+    [onSelectTool],
+  );
+
+  const handleBack = useCallback(() => {
+    setPendingTool(null);
+    onBack();
+  }, [onBack]);
+
+  const activeTool = selectedTool ?? pendingTool;
+
+  return (
+    <MigrationRecommendationsView
+      selectedTool={activeTool}
+      onSelectTool={handleSelectTool}
+      isAggregateView={isAggregateView}
+      areToolsDisabled={areToolsDisabled}
+      enabledToolIds={enabledToolIds}
+      renderSelectedTool={(tool) => (
+        <RecommendationToolsRouter
+          key={`${collectionId ?? "none"}-${scopeLabel}-${tool}-${filterExpression ?? ""}`}
+          tool={tool}
+          tools={tools}
+          onBack={handleBack}
+          scopeLabel={scopeLabel}
+          filterExpression={filterExpression}
+        />
+      )}
+    />
+  );
+};
 
 MigrationRecommendationsPanel.displayName = "MigrationRecommendationsPanel";

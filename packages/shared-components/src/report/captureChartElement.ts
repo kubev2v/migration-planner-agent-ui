@@ -8,8 +8,30 @@ import {
   applyLightThemeToDocument,
   CHART_EXPORT_CAPTURING_ATTR,
   CHART_EXPORT_SCROLL_ATTR,
+  type ChartCaptureSource,
   shouldIgnoreChartExportElement,
+  waitForChartExportPaint,
 } from "./chartExport.js";
+
+let chartCaptureChain: Promise<void> = Promise.resolve();
+
+/** html2canvas + hidden-tab reveal must not overlap across charts. */
+export async function runExclusiveChartCapture<T>(
+  work: () => Promise<T>,
+): Promise<T> {
+  let release!: () => void;
+  const slot = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const previous = chartCaptureChain;
+  chartCaptureChain = previous.then(() => slot);
+  await previous;
+  try {
+    return await work();
+  } finally {
+    release();
+  }
+}
 
 /** Default scale for bulk exports; single-chart PNG uses a higher scale. */
 const CHART_CAPTURE_SCALE_DEFAULT = 1;
@@ -87,6 +109,8 @@ export function revealHiddenChartAncestors(element: HTMLElement): () => void {
     entry.node.style.left = "-10000px";
     entry.node.style.top = "0";
     entry.node.style.width = `${layoutWidth}px`;
+    entry.node.style.height = "auto";
+    entry.node.style.minHeight = "0";
     entry.node.style.maxHeight = "none";
     entry.node.style.overflow = "visible";
     entry.node.style.zIndex = "-1";
@@ -287,7 +311,55 @@ function applyComputedStylesToClone(
   });
 }
 
+function expandFlexHeightCaptureTargets(root: HTMLElement): (() => void)[] {
+  const restores: (() => void)[] = [];
+  const nodes = new Set<HTMLElement>();
+  for (const scrollRegion of root.querySelectorAll<HTMLElement>(
+    `[${CHART_EXPORT_SCROLL_ATTR}]`,
+  )) {
+    nodes.add(scrollRegion);
+    let parent: HTMLElement | null = scrollRegion.parentElement;
+    while (parent && root.contains(parent)) {
+      nodes.add(parent);
+      parent = parent.parentElement;
+    }
+  }
+  if (nodes.size === 0) {
+    return restores;
+  }
+
+  for (const node of nodes) {
+    const previous: Record<string, string> = {};
+    previous.flex = node.style.flex;
+    previous.flexGrow = node.style.flexGrow;
+    previous.flexShrink = node.style.flexShrink;
+    previous.flexBasis = node.style.flexBasis;
+    previous.height = node.style.height;
+    previous.minHeight = node.style.minHeight;
+    previous.maxHeight = node.style.maxHeight;
+    restores.push(() => {
+      node.style.flex = previous.flex;
+      node.style.flexGrow = previous.flexGrow;
+      node.style.flexShrink = previous.flexShrink;
+      node.style.flexBasis = previous.flexBasis;
+      node.style.height = previous.height;
+      node.style.minHeight = previous.minHeight;
+      node.style.maxHeight = previous.maxHeight;
+    });
+    node.style.flex = "none";
+    node.style.flexGrow = "0";
+    node.style.flexShrink = "0";
+    node.style.flexBasis = "auto";
+    node.style.height = "auto";
+    node.style.maxHeight = "none";
+    node.style.minHeight = "0";
+  }
+
+  return restores;
+}
+
 function prepareCaptureLayout(element: HTMLElement): () => void {
+  const flexRestores = expandFlexHeightCaptureTargets(element);
   const expandNodes = [
     element,
     ...Array.from(
@@ -323,6 +395,9 @@ function prepareCaptureLayout(element: HTMLElement): () => void {
   }
 
   return () => {
+    for (const restore of flexRestores) {
+      restore();
+    }
     for (const entry of previousExpand) {
       if (entry.overflow) {
         entry.node.style.setProperty(
@@ -364,49 +439,183 @@ function prepareCaptureLayout(element: HTMLElement): () => void {
   };
 }
 
-export async function captureChartElement(
+async function html2canvasChartElement(
+  element: HTMLElement,
+  scale: number,
+): Promise<HTMLCanvasElement> {
+  await waitForChartExportPaint();
+  if (element.getBoundingClientRect().width < 1) {
+    await waitForChartExportPaint();
+  }
+  return html2canvas(element, {
+    useCORS: true,
+    backgroundColor: LIGHT_EXPORT_BACKGROUND,
+    logging: false,
+    scale,
+    imageTimeout: 0,
+    ignoreElements: (node) =>
+      node instanceof Element && shouldIgnoreChartExportElement(node, element),
+    onclone: (clonedDoc, clonedElement) => {
+      // Dropping the dark-theme class off the clone root makes every
+      // PatternFly CSS-variable surface (cards, tables, labels) resolve to
+      // light automatically — html2canvas reads computed styles from this
+      // clone. Only Victory's inlined SVG text needs explicit recoloring.
+      applyLightThemeToDocument(clonedDoc);
+      applyComputedStylesToClone(element, clonedElement);
+      applyLightThemeSvgText(clonedElement);
+      clonedElement.style.fontFamily = EXPORT_FONT_FAMILY;
+    },
+  });
+}
+
+/** html2canvas for bulk export while the report tab panel is already revealed. */
+export async function captureVisibleChartElement(
   element: HTMLElement,
   options: CaptureChartElementOptions = {},
 ): Promise<HTMLCanvasElement> {
   const scale = options.scale ?? CHART_CAPTURE_SCALE_DEFAULT;
-  const restoreHidden = revealHiddenChartAncestors(element);
   const restoreLayout = prepareCaptureLayout(element);
   element.setAttribute(CHART_EXPORT_CAPTURING_ATTR, "");
   const restoreCardBefore = hideCardBeforePseudo();
 
   try {
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => resolve());
-    });
-    if (element.getBoundingClientRect().width < 1) {
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => resolve());
-      });
-    }
-    return html2canvas(element, {
-      useCORS: true,
-      backgroundColor: LIGHT_EXPORT_BACKGROUND,
-      logging: false,
-      scale,
-      imageTimeout: 0,
-      ignoreElements: (node) =>
-        node instanceof Element &&
-        shouldIgnoreChartExportElement(node, element),
-      onclone: (clonedDoc, clonedElement) => {
-        // Dropping the dark-theme class off the clone root makes every
-        // PatternFly CSS-variable surface (cards, tables, labels) resolve to
-        // light automatically — html2canvas reads computed styles from this
-        // clone. Only Victory's inlined SVG text needs explicit recoloring.
-        applyLightThemeToDocument(clonedDoc);
-        applyComputedStylesToClone(element, clonedElement);
-        applyLightThemeSvgText(clonedElement);
-        clonedElement.style.fontFamily = EXPORT_FONT_FAMILY;
-      },
-    });
+    return await html2canvasChartElement(element, scale);
   } finally {
     restoreCardBefore();
     element.removeAttribute(CHART_EXPORT_CAPTURING_ATTR);
     restoreLayout();
-    restoreHidden();
   }
+}
+
+export async function captureChartElement(
+  element: HTMLElement,
+  options: CaptureChartElementOptions = {},
+): Promise<HTMLCanvasElement> {
+  return runExclusiveChartCapture(async () => {
+    const scale = options.scale ?? CHART_CAPTURE_SCALE_DEFAULT;
+    const restoreHidden = revealHiddenChartAncestors(element);
+
+    try {
+      return await captureVisibleChartElement(element, {
+        ...options,
+        scale,
+      });
+    } finally {
+      restoreHidden();
+    }
+  });
+}
+
+function chartCaptureGroupKey(source: ChartCaptureSource): string {
+  const separator = source.id.indexOf("--");
+  return separator === -1 ? source.id : source.id.slice(0, separator);
+}
+
+function bulkExportTabBatchKey(source: ChartCaptureSource): string {
+  return source.reportTabPanelId ?? chartCaptureGroupKey(source);
+}
+
+function resolveBulkTabRevealElement(
+  source: ChartCaptureSource,
+): HTMLElement | null {
+  if (source.reportTabPanelId) {
+    const panel = document.getElementById(source.reportTabPanelId);
+    if (panel instanceof HTMLElement) {
+      return panel;
+    }
+  }
+  return source.reportTabRevealElement ?? null;
+}
+
+/**
+ * Captures export surfaces with one hidden-tab reveal per report tab panel and
+ * sequential multi-view charts per shared DOM surface.
+ */
+export async function captureChartSourcesForBulkExport(
+  sources: ChartCaptureSource[],
+  captureOnRevealedPanel: (
+    element: HTMLElement,
+    options?: CaptureChartElementOptions,
+  ) => Promise<HTMLCanvasElement> = captureVisibleChartElement,
+): Promise<HTMLCanvasElement[]> {
+  if (sources.length === 0) {
+    return [];
+  }
+
+  const canBatchReveal = sources.every(
+    (source) => source.captureOnVisibleSurface,
+  );
+  if (!canBatchReveal) {
+    const canvases: HTMLCanvasElement[] = [];
+    for (const source of sources) {
+      canvases.push(await source.capture());
+    }
+    return canvases;
+  }
+
+  const tabBatches = new Map<string, number[]>();
+  for (const [index, source] of sources.entries()) {
+    const key = bulkExportTabBatchKey(source);
+    const indices = tabBatches.get(key) ?? [];
+    indices.push(index);
+    tabBatches.set(key, indices);
+  }
+
+  const orderedTabBatches = [...tabBatches.values()].sort(
+    (left, right) => Math.min(...left) - Math.min(...right),
+  );
+
+  const canvases: HTMLCanvasElement[] = new Array(sources.length);
+
+  for (const tabIndices of orderedTabBatches) {
+    const firstTabIndex = tabIndices[0];
+    const firstTabSource =
+      firstTabIndex === undefined ? undefined : sources[firstTabIndex];
+    if (!firstTabSource) {
+      continue;
+    }
+
+    await runExclusiveChartCapture(async () => {
+      const revealElement = resolveBulkTabRevealElement(firstTabSource);
+      const restoreHidden =
+        revealElement instanceof HTMLElement
+          ? revealHiddenChartAncestors(revealElement)
+          : () => {};
+
+      const viewBuckets = new Map<string, number[]>();
+      for (const index of tabIndices) {
+        const indexedSource = sources[index];
+        if (!indexedSource) {
+          continue;
+        }
+        const key = chartCaptureGroupKey(indexedSource);
+        const bucket = viewBuckets.get(key) ?? [];
+        bucket.push(index);
+        viewBuckets.set(key, bucket);
+      }
+
+      try {
+        for (const bucketIndices of viewBuckets.values()) {
+          const ordered = [...bucketIndices].sort(
+            (left, right) => left - right,
+          );
+          for (const index of ordered) {
+            const source = sources[index];
+            const captureOnVisible = source?.captureOnVisibleSurface;
+            if (!captureOnVisible) {
+              if (source) {
+                canvases[index] = await source.capture();
+              }
+              continue;
+            }
+            canvases[index] = await captureOnVisible(captureOnRevealedPanel);
+          }
+        }
+      } finally {
+        restoreHidden();
+      }
+    });
+  }
+
+  return canvases;
 }
