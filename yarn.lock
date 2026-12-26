@@ -703,7 +703,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.6.15"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    react-hook-form: "npm:^7.93.0"
+    react-hook-form: "npm:^7.94.0"
     react-redux: "npm:^9.3.1"
     react-router-dom: "npm:^7.18.8"
     victory: "npm:^37.4.1"
@@ -746,7 +746,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.6.15"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    react-hook-form: "npm:^7.93.0"
+    react-hook-form: "npm:^7.94.0"
     react-redux: "npm:^9.3.1"
     react-router-dom: "npm:^7.18.8"
     yup: "npm:^1.7.1"
@@ -757,7 +757,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@openshift-migration-advisor/shared-components@workspace:packages/shared-components"
   dependencies:
-    html2canvas-pro: "npm:^2.6.7"
+    html2canvas-pro: "npm:^2.6.8"
     jspdf: "npm:^4.2.1"
     jszip: "npm:^3.10.2"
   languageName: unknown
@@ -2339,7 +2339,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"html2canvas-pro@npm:^2.6.7":
+"html2canvas-pro@npm:^2.6.8":
   version: 2.6.8
   resolution: "html2canvas-pro@npm:2.6.8"
   checksum: 10c0/85842caa7ea0f9ccde50fc1052b6092323450d6124ac6b1cd208370953d2aaf4f5e7270c7cbc8dbaf73e1961b453d253d1cf2f9eb74e8c000a8854577a5c33d2
@@ -3378,7 +3378,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-hook-form@npm:^7.93.0":
+"react-hook-form@npm:^7.94.0":
   version: 7.94.0
   resolution: "react-hook-form@npm:7.94.0"
   peerDependencies:
