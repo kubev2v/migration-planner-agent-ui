@@ -704,7 +704,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.94.0"
-    react-redux: "npm:^9.3.1"
+    react-redux: "npm:^9.3.2"
     react-router-dom: "npm:^7.18.8"
     victory: "npm:^37.4.1"
     victory-core: "npm:^37.4.1"
@@ -747,7 +747,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.94.0"
-    react-redux: "npm:^9.3.1"
+    react-redux: "npm:^9.3.2"
     react-router-dom: "npm:^7.18.8"
     yup: "npm:^1.7.1"
   languageName: unknown
@@ -1610,13 +1610,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/use-sync-external-store@npm:^0.0.6":
-  version: 0.0.6
-  resolution: "@types/use-sync-external-store@npm:0.0.6"
-  checksum: 10c0/77c045a98f57488201f678b181cccd042279aff3da34540ad242f893acc52b358bd0a8207a321b8ac09adbcef36e3236944390e2df4fcedb556ce7bb2a88f2a8
-  languageName: node
-  linkType: hard
-
 "@vitejs/plugin-react@npm:^6.3.1":
   version: 6.3.1
   resolution: "@vitejs/plugin-react@npm:6.3.1"
@@ -2296,12 +2289,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"globster@npm:^1.0.1":
-  version: 1.0.1
-  resolution: "globster@npm:1.0.1"
+"globster@npm:^1.0.2":
+  version: 1.0.2
+  resolution: "globster@npm:1.0.2"
   dependencies:
     picomatch: "npm:^4.0.7"
-  checksum: 10c0/b8b0b5ce755e3e54fa44fa11ed363b8085216d386cc27487bdb11d0601fd8c7209e089482cee20ec8dcb32ed98f08f8836b725a82728abfa84d727b429c2a64c
+  checksum: 10c0/8eee32aae0caa4a7abeb9dc99d6a1b36ef92098702be021e1675ac474b916ea665ea7265dd75be3ea0274b401611396e4c749cfcad55ad21462d8a9be542daa6
   languageName: node
   linkType: hard
 
@@ -2729,13 +2722,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"knip@npm:^6.56.2":
-  version: 6.56.2
-  resolution: "knip@npm:6.56.2"
+"knip@npm:^6.57.0":
+  version: 6.57.0
+  resolution: "knip@npm:6.57.0"
   dependencies:
     formatly: "npm:^0.12.3"
     get-tsconfig: "npm:4.14.7"
-    globster: "npm:^1.0.1"
+    globster: "npm:^1.0.2"
     jiti: "npm:^2.7.0"
     oxc-parser: "npm:^0.162.0"
     oxc-resolver: "npm:11.25.0"
@@ -2747,7 +2740,7 @@ __metadata:
   bin:
     knip: bin/knip.js
     knip-bun: bin/knip-bun.js
-  checksum: 10c0/7d8fc040d8cc6147e7d39e70cbe673303e8c7722c3d644bdcc1945314391855cb26f1eeb5f08c89a9ee531ae1e002b1ba06211fdf94345004619109362668f6b
+  checksum: 10c0/75f0f84351ef70ed08417cf2db56f6c39769657cbd41560deb66892e8870ed89a5c80956afcd42442c4dcc1923aeda6d1c97d9e989a2e172e8884ed69be22545
   languageName: node
   linkType: hard
 
@@ -2947,7 +2940,7 @@ __metadata:
     "@types/react-dom": "npm:^18.3.7"
     "@vitejs/plugin-react": "npm:^6.3.1"
     jsdom: "npm:^30.1.3"
-    knip: "npm:^6.56.2"
+    knip: "npm:^6.57.0"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.4.4"
     vitest: "npm:^4.1.12"
@@ -3426,12 +3419,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-redux@npm:^9.3.1":
-  version: 9.3.1
-  resolution: "react-redux@npm:9.3.1"
-  dependencies:
-    "@types/use-sync-external-store": "npm:^0.0.6"
-    use-sync-external-store: "npm:^1.4.0"
+"react-redux@npm:^9.3.2":
+  version: 9.3.2
+  resolution: "react-redux@npm:9.3.2"
   peerDependencies:
     "@types/react": ^18.2.25 || ^19
     react: ^18.0 || ^19
@@ -3441,7 +3431,7 @@ __metadata:
       optional: true
     redux:
       optional: true
-  checksum: 10c0/71898ea69fc16447dd0876886ed2572d8f53cf8e92fc96bc477508f686e37f9d8ecfcc6e4e9b8a576c06587c566bd89ce468307e1c32befaddc46acc8d1221b4
+  checksum: 10c0/095695d3488bc0529577d2b452bfe45c96b9fd52dbcad74998ff88995fd6b49ad75337dcaf4e8bbc011a48389e32dbd099ab5fb017c20a149195b08111c5bee4
   languageName: node
   linkType: hard
 
@@ -3998,15 +3988,6 @@ __metadata:
   version: 8.14.1
   resolution: "undici@npm:8.14.1"
   checksum: 10c0/ce604ad22d8387b49a97d4e264f7ced1ec8468129baed6da7a9787ee5c90738726d6f14cfc70b983e23c4911df9c6b2f5b4a321ee85520598c0f755e01692d76
-  languageName: node
-  linkType: hard
-
-"use-sync-external-store@npm:^1.4.0":
-  version: 1.7.0
-  resolution: "use-sync-external-store@npm:1.7.0"
-  peerDependencies:
-    react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10c0/6bae7cb778ce611131ec830c4e469fbc2872acefc25d2e4cf1c28b8628690689770742a9f2f0642c95134f9c77041fee60f0352f81ca43f96643b0ed01774726
   languageName: node
   linkType: hard
 
