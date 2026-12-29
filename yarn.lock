@@ -757,7 +757,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@openshift-migration-advisor/shared-components@workspace:packages/shared-components"
   dependencies:
-    html2canvas-pro: "npm:^2.6.8"
+    html2canvas-pro: "npm:^2.6.9"
     jspdf: "npm:^4.2.1"
     jszip: "npm:^3.10.2"
   languageName: unknown
@@ -2332,10 +2332,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"html2canvas-pro@npm:^2.6.8":
-  version: 2.6.8
-  resolution: "html2canvas-pro@npm:2.6.8"
-  checksum: 10c0/85842caa7ea0f9ccde50fc1052b6092323450d6124ac6b1cd208370953d2aaf4f5e7270c7cbc8dbaf73e1961b453d253d1cf2f9eb74e8c000a8854577a5c33d2
+"html2canvas-pro@npm:^2.6.9":
+  version: 2.6.9
+  resolution: "html2canvas-pro@npm:2.6.9"
+  checksum: 10c0/344ec3fc439424d3222a54ede267ab310a99597966a3de656fbfd00fdecc58205f24766dabe9f5d9c31a3fd78528fa6848a36fd1b5db92bd85c8611c2c8cf407
   languageName: node
   linkType: hard
 
@@ -2942,7 +2942,7 @@ __metadata:
     jsdom: "npm:^30.1.3"
     knip: "npm:^6.57.0"
     typescript: "npm:^6.0.3"
-    vite: "npm:^8.4.4"
+    vite: "npm:^8.4.5"
     vitest: "npm:^4.1.12"
   languageName: unknown
   linkType: soft
@@ -3593,7 +3593,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"rolldown@npm:~1.5.0":
+"rolldown@npm:~1.5.0, rolldown@npm:~1.5.1":
   version: 1.5.1
   resolution: "rolldown@npm:1.5.1"
   dependencies:
@@ -4421,7 +4421,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vite@npm:^6.0.0 || ^7.0.0 || ^8.0.0, vite@npm:^8.4.4":
+"vite@npm:^6.0.0 || ^7.0.0 || ^8.0.0":
   version: 8.4.4
   resolution: "vite@npm:8.4.4"
   dependencies:
@@ -4478,6 +4478,66 @@ __metadata:
   bin:
     vite: bin/vite.js
   checksum: 10c0/530e87079b868977a06654ce9905797fff8860e0e76dc5344ae4ad8388eb3d77683df3e704d03b5861d9a3bac76220f77ddd7ceea633b6544c1036e51708d80c
+  languageName: node
+  linkType: hard
+
+"vite@npm:^8.4.5":
+  version: 8.4.5
+  resolution: "vite@npm:8.4.5"
+  dependencies:
+    fsevents: "npm:~2.3.3"
+    lightningcss: "npm:^1.33.0"
+    napi-windows-process-start-time: "npm:^0.1.0"
+    picomatch: "npm:^4.0.7"
+    postcss: "npm:^8.5.35"
+    rolldown: "npm:~1.5.1"
+    tinyglobby: "npm:^0.2.17"
+  peerDependencies:
+    "@types/node": ^20.19.0 || >=22.12.0
+    "@vitejs/devtools": ^0.7.1 || ^0.8.0 || ^0.9.0
+    esbuild: ^0.27.0 || ^0.28.0
+    jiti: ">=1.21.0"
+    less: ^4.0.0
+    sass: ^1.70.0
+    sass-embedded: ^1.70.0
+    stylus: ">=0.54.8"
+    sugarss: ^5.0.0
+    terser: ^5.16.0
+    tsx: ^4.8.1
+    yaml: ^2.4.2
+  dependenciesMeta:
+    fsevents:
+      optional: true
+    napi-windows-process-start-time:
+      optional: true
+  peerDependenciesMeta:
+    "@types/node":
+      optional: true
+    "@vitejs/devtools":
+      optional: true
+    esbuild:
+      optional: true
+    jiti:
+      optional: true
+    less:
+      optional: true
+    sass:
+      optional: true
+    sass-embedded:
+      optional: true
+    stylus:
+      optional: true
+    sugarss:
+      optional: true
+    terser:
+      optional: true
+    tsx:
+      optional: true
+    yaml:
+      optional: true
+  bin:
+    vite: bin/vite.js
+  checksum: 10c0/b6fb5992dc32e1f11d71be35e02094b2bdf539633b5d93a744714b16af6792e2e4eca4fa854ae98962d59a508d5f05d402351f35e7e1b884c50970e17e00ad1a
   languageName: node
   linkType: hard
 

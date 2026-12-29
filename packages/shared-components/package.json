@@ -46,7 +46,7 @@
     "README.md"
   ],
   "dependencies": {
-    "html2canvas-pro": "^2.6.8",
+    "html2canvas-pro": "^2.6.9",
     "jspdf": "^4.2.1",
     "jszip": "^3.10.2"
   }
