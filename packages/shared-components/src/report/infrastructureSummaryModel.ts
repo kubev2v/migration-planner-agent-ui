@@ -9,6 +9,8 @@ export type InventoryHost = {
 
 export type InventoryDatastore = {
   type?: string;
+  /** Whether the datastore supports vSAN point-in-time snapshots. */
+  vsanSnapshotSupport?: boolean;
 };
 
 export type InventoryNetwork = {
@@ -41,6 +43,14 @@ export type InventoryCluster = {
   };
 };
 
+/**
+ * Cluster settings the user entered by hand (they can't be discovered from
+ * vSphere or RVTools). Agent reports leave this undefined.
+ */
+export type ClusterUserInputs = {
+  vmEncryptionEnabled?: boolean;
+};
+
 export type InfrastructureSummaryModel = {
   vmwareVersion: string;
   datacenters: number | undefined;
@@ -62,6 +72,7 @@ export type ClusterDetailRow = {
   vmotion: FeatureStatus;
   drs: FeatureStatus;
   vsan: FeatureStatus;
+  vsanSnapshots: FeatureStatus;
 };
 
 export type ClusterDetailsModel = {
@@ -72,6 +83,9 @@ export type ClusterDetailsModel = {
   drs: FeatureStatus;
   ha: FeatureStatus;
   vsan: FeatureStatus;
+  vsanSnapshots: FeatureStatus;
+  /** Set only when the user entered it by hand; undefined hides the row. */
+  vmEncryption?: FeatureStatus;
   networks: NetworkLabel[];
 };
 
@@ -142,6 +156,35 @@ export const vsanStatus = (
   }
 
   return "unknown";
+};
+
+/**
+ * vSAN snapshot support across a cluster's vSAN datastores: enabled if any
+ * vSAN datastore supports it, disabled if none do (or there is no vSAN), and
+ * unknown when the inventory doesn't report it.
+ */
+export const vsanSnapshotStatus = (infra?: InventoryInfra): FeatureStatus => {
+  const datastores = infra?.datastores;
+  if (!datastores) {
+    return "unknown";
+  }
+
+  const vsanDatastores = datastores.filter(
+    (datastore) =>
+      VSAN_TYPE_PATTERN.test(datastore.type ?? "") ||
+      typeof datastore.vsanSnapshotSupport === "boolean",
+  );
+  if (vsanDatastores.length === 0) {
+    return "disabled";
+  }
+
+  const known = vsanDatastores
+    .map((datastore) => datastore.vsanSnapshotSupport)
+    .filter((value): value is boolean => typeof value === "boolean");
+  if (known.some(Boolean)) {
+    return "enabled";
+  }
+  return known.length > 0 ? "disabled" : "unknown";
 };
 
 const hostCount = (infra?: InventoryInfra): number | undefined => {
@@ -215,13 +258,14 @@ export const buildInfrastructureSummary = ({
 
 const clusterFeatureStatus = (
   cluster: InventoryCluster,
-): Pick<ClusterDetailRow, "vmotion" | "drs" | "vsan"> & {
+): Pick<ClusterDetailRow, "vmotion" | "drs" | "vsan" | "vsanSnapshots"> & {
   ha: FeatureStatus;
 } => ({
   vmotion: hostCapabilityStatus(cluster.infra?.hosts, "vmotionSupported"),
   drs: booleanToFeatureStatus(cluster.clusterFeatures?.drsEnabled),
   ha: booleanToFeatureStatus(cluster.clusterFeatures?.haEnabled),
   vsan: vsanStatus(cluster.infra, cluster.vms),
+  vsanSnapshots: vsanSnapshotStatus(cluster.infra),
 });
 
 const compareClustersByVmCount = (
@@ -254,12 +298,14 @@ export const buildClusterDetailRows = (
         vmotion: features.vmotion,
         drs: features.drs,
         vsan: features.vsan,
+        vsanSnapshots: features.vsanSnapshots,
       };
     });
 };
 
 export const buildClusterDetails = (
   cluster?: InventoryCluster,
+  userInputs?: ClusterUserInputs,
 ): ClusterDetailsModel | undefined => {
   if (!cluster) {
     return undefined;
@@ -276,6 +322,10 @@ export const buildClusterDetails = (
     drs: features.drs,
     ha: features.ha,
     vsan: features.vsan,
+    vsanSnapshots: features.vsanSnapshots,
+    ...(userInputs
+      ? { vmEncryption: booleanToFeatureStatus(userInputs.vmEncryptionEnabled) }
+      : {}),
     networks,
   };
 };

@@ -137,6 +137,7 @@ export { InventoryReportCardTitle } from "./InventoryReportCardTitle.js";
 export type {
   ClusterDetailRow,
   ClusterDetailsModel,
+  ClusterUserInputs,
   FeatureStatus,
   HostCapability,
   InfrastructureSummaryModel,
@@ -157,6 +158,7 @@ export {
   formatVSphereVersion,
   hostCapabilityStatus,
   visibleNetworks,
+  vsanSnapshotStatus,
   vsanStatus,
 } from "./infrastructureSummaryModel.js";
 export {

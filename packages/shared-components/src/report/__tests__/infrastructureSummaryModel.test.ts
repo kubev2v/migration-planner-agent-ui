@@ -11,6 +11,7 @@ import {
   type InventoryHost,
   type InventoryInfra,
   visibleNetworks,
+  vsanSnapshotStatus,
   vsanStatus,
 } from "../infrastructureSummaryModel.js";
 
@@ -77,6 +78,33 @@ describe("feature status helpers", () => {
     ).toBe("enabled");
     expect(vsanStatus(createInfra({ datastores: [] }))).toBe("disabled");
     expect(vsanStatus()).toBe("unknown");
+  });
+
+  it("derives vSAN snapshot support from datastore flags", () => {
+    expect(
+      vsanSnapshotStatus(
+        createInfra({
+          datastores: [
+            { type: "VMFS", vsanSnapshotSupport: false },
+            { type: "vsan", vsanSnapshotSupport: true },
+          ],
+        }),
+      ),
+    ).toBe("enabled");
+    expect(
+      vsanSnapshotStatus(
+        createInfra({
+          datastores: [{ type: "VMFS", vsanSnapshotSupport: false }],
+        }),
+      ),
+    ).toBe("disabled");
+    expect(
+      vsanSnapshotStatus(createInfra({ datastores: [{ type: "NFS" }] })),
+    ).toBe("disabled");
+    expect(
+      vsanSnapshotStatus(createInfra({ datastores: [{ type: "vSAN" }] })),
+    ).toBe("unknown");
+    expect(vsanSnapshotStatus()).toBe("unknown");
   });
 });
 
@@ -147,7 +175,7 @@ describe("cluster details", () => {
         infra: createInfra({
           totalHosts: 5,
           hosts: [{ vmotionSupported: true }],
-          datastores: [{ type: "vSAN" }],
+          datastores: [{ type: "vSAN", vsanSnapshotSupport: true }],
         }),
         vms: { total: 280 },
         clusterFeatures: { drsEnabled: true, haEnabled: true },
@@ -165,12 +193,14 @@ describe("cluster details", () => {
       vmotion: "enabled",
       drs: "disabled",
       vsan: "disabled",
+      vsanSnapshots: "disabled",
     });
     expect(rows[1]).toMatchObject({
       hosts: 5,
       vms: 280,
       drs: "enabled",
       vsan: "enabled",
+      vsanSnapshots: "enabled",
     });
   });
 
@@ -197,11 +227,29 @@ describe("cluster details", () => {
       drs: "disabled",
       ha: "enabled",
       vsan: "disabled",
+      vsanSnapshots: "disabled",
     });
+    expect(details).not.toHaveProperty("vmEncryption");
     expect(details?.networks.map((network) => network.displayName)).toEqual([
       "VDS-Dev (VLAN 10)",
       "VDS-Dev (VLAN 11)",
     ]);
+  });
+
+  it("adds VM encryption to the detailed model only when user inputs are given", () => {
+    const cluster: InventoryCluster = {
+      infra: createInfra(),
+      vms: { total: 1 },
+    };
+
+    expect(
+      buildClusterDetails(cluster, { vmEncryptionEnabled: true })?.vmEncryption,
+    ).toBe("enabled");
+    expect(
+      buildClusterDetails(cluster, { vmEncryptionEnabled: false })
+        ?.vmEncryption,
+    ).toBe("disabled");
+    expect(buildClusterDetails(cluster, {})?.vmEncryption).toBe("unknown");
   });
 });
 

@@ -67,6 +67,7 @@ const AggregateClusterTable: FC<{
         <Th>vMotion</Th>
         <Th>DRS</Th>
         <Th>vSAN</Th>
+        <Th>vSAN snapshots</Th>
       </Tr>
     </Thead>
     <Tbody>
@@ -83,6 +84,9 @@ const AggregateClusterTable: FC<{
           </Td>
           <Td dataLabel="vSAN">
             <FeatureStatusBadge status={row.vsan} />
+          </Td>
+          <Td dataLabel="vSAN snapshots">
+            <FeatureStatusBadge status={row.vsanSnapshots} />
           </Td>
         </Tr>
       ))}
@@ -141,6 +145,9 @@ const DetailedClusterView: FC<{ details: ClusterDetailsModel }> = ({
               { label: "vMotion", status: details.vmotion },
               { label: "DRS", status: details.drs },
               { label: "HA", status: details.ha },
+              ...(details.vmEncryption
+                ? [{ label: "VM encryption", status: details.vmEncryption }]
+                : []),
             ]}
           />
         </CardBody>
@@ -150,7 +157,12 @@ const DetailedClusterView: FC<{ details: ClusterDetailsModel }> = ({
       <Card isFullHeight>
         <CardTitle>vSAN capabilities</CardTitle>
         <CardBody>
-          <FeatureList items={[{ label: "vSAN", status: details.vsan }]} />
+          <FeatureList
+            items={[
+              { label: "vSAN", status: details.vsan },
+              { label: "Snapshot support", status: details.vsanSnapshots },
+            ]}
+          />
         </CardBody>
       </Card>
     </GridItem>

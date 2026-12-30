@@ -42,6 +42,7 @@ describe("VCenterClusterDetails", () => {
             vmotion: "enabled",
             drs: "enabled",
             vsan: "enabled",
+            vsanSnapshots: "enabled",
           },
           {
             id: "Cluster-Dev-02",
@@ -51,6 +52,7 @@ describe("VCenterClusterDetails", () => {
             vmotion: "enabled",
             drs: "disabled",
             vsan: "enabled",
+            vsanSnapshots: "enabled",
           },
         ]}
       />,
@@ -61,6 +63,7 @@ describe("VCenterClusterDetails", () => {
     expect(screen.getByText("Cluster-Dev-02")).toBeInTheDocument();
     expect(screen.getAllByText("Enabled").length).toBeGreaterThan(0);
     expect(screen.getByText("Disabled")).toBeInTheDocument();
+    expect(screen.getByText("vSAN snapshots")).toBeInTheDocument();
   });
 
   it("limits the aggregate table height so long cluster lists can scroll", () => {
@@ -75,6 +78,7 @@ describe("VCenterClusterDetails", () => {
           vmotion: "unknown",
           drs: "unknown",
           vsan: "disabled",
+          vsanSnapshots: "disabled",
         }))}
       />,
     );
@@ -97,6 +101,7 @@ describe("VCenterClusterDetails", () => {
           drs: "disabled",
           ha: "enabled",
           vsan: "disabled",
+          vsanSnapshots: "disabled",
           networks: [
             {
               name: "VDS-Dev",
@@ -121,6 +126,31 @@ describe("VCenterClusterDetails", () => {
     expect(screen.getByText("HA")).toBeInTheDocument();
     expect(screen.getByText("VDS-Dev (VLAN 10)")).toBeInTheDocument();
     expect(screen.getByText("VDS-Dev (VLAN 11)")).toBeInTheDocument();
+    expect(screen.getByText("Snapshot support")).toBeInTheDocument();
     expect(screen.queryByText("VM encryption")).toBeNull();
+  });
+
+  it("shows VM encryption from user inputs in the core infrastructure card", () => {
+    render(
+      <VCenterClusterDetails
+        isAggregateView={false}
+        rows={[]}
+        details={{
+          hosts: 1,
+          vms: 1,
+          networksDetected: 0,
+          vmotion: "enabled",
+          drs: "enabled",
+          ha: "enabled",
+          vsan: "enabled",
+          vsanSnapshots: "enabled",
+          vmEncryption: "disabled",
+          networks: [],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("VM encryption")).toBeInTheDocument();
+    expect(screen.getByText("Disabled")).toBeInTheDocument();
   });
 });
