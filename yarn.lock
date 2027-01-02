@@ -757,7 +757,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@openshift-migration-advisor/shared-components@workspace:packages/shared-components"
   dependencies:
-    html2canvas-pro: "npm:^2.6.9"
+    html2canvas-pro: "npm:^2.7.0"
     jspdf: "npm:^4.2.1"
     jszip: "npm:^3.10.2"
   languageName: unknown
@@ -2332,10 +2332,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"html2canvas-pro@npm:^2.6.9":
-  version: 2.6.9
-  resolution: "html2canvas-pro@npm:2.6.9"
-  checksum: 10c0/344ec3fc439424d3222a54ede267ab310a99597966a3de656fbfd00fdecc58205f24766dabe9f5d9c31a3fd78528fa6848a36fd1b5db92bd85c8611c2c8cf407
+"html2canvas-pro@npm:^2.7.0":
+  version: 2.7.0
+  resolution: "html2canvas-pro@npm:2.7.0"
+  checksum: 10c0/a389d5ae82ce59601957d88333cbbffaa9b974a0a661106b36c4442d7c4ed983b3e794099912eb81dc3e12a08b33cc1a488adfc8f9e823e7658c241173580977
   languageName: node
   linkType: hard
 
